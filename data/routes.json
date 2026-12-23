@@ -1,0 +1,4671 @@
+{
+ "PZ": [
+  {
+   "player": "Scarlett",
+   "archive": "esl.zip",
+   "file": "43669660a111540338f2861033529478.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Ghost River",
+   "name": "一波 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 0,
+   "expand": [
+    71
+   ],
+   "prod": [
+    54
+   ],
+   "tech": [
+    [
+     132,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    52
+   ],
+   "units": {
+    "Zergling": 108,
+    "Queen": 3,
+    "Roach": 11,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 190,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 30
+  },
+  {
+   "player": "Scarlett",
+   "archive": "iem-long.zip",
+   "file": "066531e89cada5e14f2cb936d79c7a50.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Alcyone",
+   "name": "压制 · 刺蛇巢 · 跳虫＋刺蛇",
+   "style": 1,
+   "expand": [
+    48,
+    157,
+    256,
+    335,
+    430
+   ],
+   "prod": [
+    72
+   ],
+   "tech": [
+    [
+     334,
+     "HydraliskDen"
+    ],
+    [
+     468,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    69,
+    289,
+    289,
+    290,
+    290,
+    461
+   ],
+   "units": {
+    "Zergling": 58,
+    "Queen": 6,
+    "Roach": 0,
+    "Hydralisk": 15,
+    "Mutalisk": 0
+   },
+   "mark": 205,
+   "focus": 0,
+   "side": 3,
+   "techid": 2,
+   "early": 12
+  },
+  {
+   "player": "Reynor",
+   "archive": "esl.zip",
+   "file": "75a49c89d3c8b2578ead512a058ab3aa.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Alcyone",
+   "name": "偷经济 · 蟑螂温室 · 蟑螂＋跳虫",
+   "style": 3,
+   "expand": [
+    48,
+    146,
+    396
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     198,
+     "RoachWarren"
+    ],
+    [
+     416,
+     "HydraliskDen"
+    ]
+   ],
+   "gas": [
+    68,
+    204,
+    310,
+    313,
+    382,
+    382
+   ],
+   "units": {
+    "Zergling": 4,
+    "Queen": 4,
+    "Roach": 17,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 216,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "Dark",
+   "archive": "iem-long.zip",
+   "file": "e6cf083064a912fb0f41f1b5ade87292.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Oceanborn",
+   "name": "偷经济 · 爆虫巢穴 · 跳虫＋虫后",
+   "style": 3,
+   "expand": [
+    48,
+    161
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     314,
+     "BanelingNest"
+    ],
+    [
+     417,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    68,
+    282,
+    283
+   ],
+   "units": {
+    "Zergling": 122,
+    "Queen": 7,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 225,
+   "focus": 0,
+   "side": 1,
+   "techid": 1,
+   "early": 4
+  },
+  {
+   "player": "Dark",
+   "archive": "full.zip",
+   "file": "8d314bbd4254e575221821cd1c0296d4.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Post-Youth",
+   "name": "一波 · 蟑螂温室 · 跳虫＋虫后",
+   "style": 0,
+   "expand": [
+    50
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     197,
+     "RoachWarren"
+    ],
+    [
+     224,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    86
+   ],
+   "units": {
+    "Zergling": 60,
+    "Queen": 2,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 138,
+   "focus": 0,
+   "side": 1,
+   "techid": 0,
+   "early": 32
+  },
+  {
+   "player": "SHIN",
+   "archive": "iem-long.zip",
+   "file": "591d1740c207beef7d731432c6993688.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Goldenaura",
+   "name": "压制 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 1,
+   "expand": [
+    52,
+    80,
+    143
+   ],
+   "prod": [
+    101
+   ],
+   "tech": [
+    [
+     171,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    23,
+    97
+   ],
+   "units": {
+    "Zergling": 42,
+    "Queen": 1,
+    "Roach": 2,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 190,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 18
+  },
+  {
+   "player": "Reynor",
+   "archive": "esl.zip",
+   "file": "0ccfd368ae4caa512941637bebd31bc9.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Goldenaura",
+   "name": "偷经济 · 蟑螂温室 · 刺蛇＋跳虫",
+   "style": 3,
+   "expand": [
+    48,
+    159,
+    334,
+    440,
+    471
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     235,
+     "RoachWarren"
+    ],
+    [
+     272,
+     "RoachWarren"
+    ],
+    [
+     331,
+     "HydraliskDen"
+    ],
+    [
+     450,
+     "Spire"
+    ]
+   ],
+   "gas": [
+    69,
+    294,
+    296,
+    316,
+    323,
+    325,
+    391,
+    395
+   ],
+   "units": {
+    "Zergling": 16,
+    "Queen": 8,
+    "Roach": 0,
+    "Hydralisk": 12,
+    "Mutalisk": 0
+   },
+   "mark": 227,
+   "focus": 3,
+   "side": 0,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "Solar",
+   "archive": "full.zip",
+   "file": "0beecd4225bd1862ac56fbe7404fae32.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Site Delta",
+   "name": "偷经济 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 3,
+   "expand": [
+    49,
+    155,
+    325
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     284,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    70,
+    280,
+    295,
+    296,
+    370,
+    458,
+    460
+   ],
+   "units": {
+    "Zergling": 84,
+    "Queen": 7,
+    "Roach": 11,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 193,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 8
+  },
+  {
+   "player": "DRG",
+   "archive": "iem-long.zip",
+   "file": "0459b433a74a200571dc626d94bb8735.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "压制 · 尖塔 · 跳虫＋虫后",
+   "style": 1,
+   "expand": [
+    52,
+    165,
+    326,
+    346
+   ],
+   "prod": [
+    75
+   ],
+   "tech": [
+    [
+     352,
+     "Spire"
+    ],
+    [
+     366,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    69,
+    298,
+    299,
+    320,
+    441,
+    444
+   ],
+   "units": {
+    "Zergling": 56,
+    "Queen": 9,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 173,
+   "focus": 0,
+   "side": 1,
+   "techid": 3,
+   "early": 10
+  },
+  {
+   "player": "Scarlett",
+   "archive": "esl.zip",
+   "file": "75c6d11db3accdaea53982c8a5fc3d70.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Ghost River",
+   "name": "压制 · 蟑螂温室 · 蟑螂＋跳虫",
+   "style": 1,
+   "expand": [
+    51,
+    163,
+    446
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     298,
+     "RoachWarren"
+    ],
+    [
+     470,
+     "HydraliskDen"
+    ]
+   ],
+   "gas": [
+    70,
+    297,
+    298,
+    319,
+    325,
+    348
+   ],
+   "units": {
+    "Zergling": 18,
+    "Queen": 6,
+    "Roach": 23,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 183,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 12
+  }
+ ],
+ "ZP": [
+  {
+   "player": "Classic",
+   "archive": "esl.zip",
+   "file": "df4bb777f2a5e48f2deb586ac7c76713.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Ghost River",
+   "name": "一波 · 星门 · 使徒＋先知",
+   "style": 0,
+   "expand": [
+    193,
+    319
+   ],
+   "prod": [
+    39,
+    71,
+    365,
+    366
+   ],
+   "tech": [
+    [
+     259,
+     "Stargate"
+    ],
+    [
+     341,
+     "TwilightCouncil"
+    ],
+    [
+     384,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    49,
+    203,
+    331,
+    333
+   ],
+   "units": {
+    "Zealot": 3,
+    "Stalker": 0,
+    "Adept": 12,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 2,
+    "Phoenix": 0
+   },
+   "mark": 258,
+   "focus": 2,
+   "side": 5,
+   "techid": 2,
+   "early": 6
+  },
+  {
+   "player": "PattyMac",
+   "archive": "esl.zip",
+   "file": "296f917315a20693edea658389e769ed.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "Alcyone LE",
+   "name": "压制 · 机械台 · 追猎者＋使徒",
+   "style": 1,
+   "expand": [
+    87,
+    241
+   ],
+   "prod": [
+    41,
+    143,
+    177,
+    287,
+    288,
+    311,
+    312,
+    313
+   ],
+   "tech": [
+    [
+     203,
+     "RoboticsFacility"
+    ],
+    [
+     478,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    51,
+    104,
+    248,
+    250
+   ],
+   "units": {
+    "Zealot": 1,
+    "Stalker": 21,
+    "Adept": 7,
+    "Immortal": 1,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 1
+   },
+   "mark": 279,
+   "focus": 1,
+   "side": 2,
+   "techid": 1,
+   "early": 4
+  },
+  {
+   "player": "Firefly",
+   "archive": "iem-long.zip",
+   "file": "81660d7f24b0378d86ebff895d9e2756.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "Oceanborn LE",
+   "name": "运营 · 星门 · 追猎者＋先知",
+   "style": 2,
+   "expand": [
+    80,
+    215,
+    353
+   ],
+   "prod": [
+    44,
+    186,
+    329,
+    329,
+    332,
+    335
+   ],
+   "tech": [
+    [
+     127,
+     "Stargate"
+    ],
+    [
+     254,
+     "TwilightCouncil"
+    ],
+    [
+     332,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    28,
+    97,
+    252,
+    253
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 17,
+    "Adept": 1,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 3,
+    "Phoenix": 0
+   },
+   "mark": 325,
+   "focus": 1,
+   "side": 5,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Firefly",
+   "archive": "iem-long.zip",
+   "file": "331dfb65f58b37563789e71c12102662.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "Goldenaura LE",
+   "name": "压制 · 星门 · 狂热者＋先知",
+   "style": 1,
+   "expand": [
+    84,
+    227,
+    388
+   ],
+   "prod": [
+    44,
+    196,
+    285,
+    287,
+    298,
+    300,
+    302,
+    305
+   ],
+   "tech": [
+    [
+     135,
+     "Stargate"
+    ],
+    [
+     240,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    105,
+    282,
+    282,
+    432,
+    433
+   ],
+   "units": {
+    "Zealot": 20,
+    "Stalker": 0,
+    "Adept": 1,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 1,
+    "Phoenix": 0
+   },
+   "mark": 346,
+   "focus": 0,
+   "side": 5,
+   "techid": 2,
+   "early": 1
+  },
+  {
+   "player": "Fullheart",
+   "archive": "esl.zip",
+   "file": "8aaa531afe70dcc23b3816779fec1979.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "Oceanborn LE",
+   "name": "一波 · 机械台 · 追猎者",
+   "style": 0,
+   "expand": [],
+   "prod": [
+    81,
+    156,
+    397
+   ],
+   "tech": [
+    [
+     395,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    112,
+    128
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 13,
+    "Adept": 0,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 344,
+   "focus": 1,
+   "side": 1,
+   "techid": 1,
+   "early": 3
+  },
+  {
+   "player": "Astrea",
+   "archive": "esl.zip",
+   "file": "21de0af999a7a58a3c368615578b246b.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Dynasty",
+   "name": "压制 · 光影议会 · 使徒＋追猎者",
+   "style": 1,
+   "expand": [
+    82
+   ],
+   "prod": [
+    36,
+    195,
+    195,
+    210
+   ],
+   "tech": [
+    [
+     138,
+     "TwilightCouncil"
+    ],
+    [
+     165,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    45,
+    99
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 1,
+    "Adept": 3,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 259,
+   "focus": 2,
+   "side": 1,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "Astrea",
+   "archive": "iem-long.zip",
+   "file": "0c247ad1402d30fe5953ff14eb4431ba.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Site Delta",
+   "name": "运营 · 机械台 · 不朽者＋狂热者",
+   "style": 2,
+   "expand": [
+    87,
+    277
+   ],
+   "prod": [
+    40,
+    177,
+    333,
+    334,
+    342,
+    364,
+    413
+   ],
+   "tech": [
+    [
+     141,
+     "RoboticsFacility"
+    ],
+    [
+     247,
+     "Stargate"
+    ],
+    [
+     250,
+     "Stargate"
+    ],
+    [
+     285,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    49,
+    102,
+    240,
+    240,
+    445,
+    449
+   ],
+   "units": {
+    "Zealot": 5,
+    "Stalker": 1,
+    "Adept": 4,
+    "Immortal": 4,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 343,
+   "focus": 3,
+   "side": 0,
+   "techid": 1,
+   "early": 3
+  },
+  {
+   "player": "Astrea",
+   "archive": "esl.zip",
+   "file": "63d854fb2026550d11a7cbe3b9b8e94c.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Oceanborn",
+   "name": "偷经济 · 星门 · 追猎者＋先知",
+   "style": 3,
+   "expand": [
+    85,
+    189,
+    263,
+    470
+   ],
+   "prod": [
+    38,
+    213,
+    277,
+    278,
+    388,
+    388,
+    391,
+    391
+   ],
+   "tech": [
+    [
+     149,
+     "Stargate"
+    ],
+    [
+     252,
+     "TwilightCouncil"
+    ],
+    [
+     433,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    48,
+    103,
+    219,
+    295,
+    367,
+    367
+   ],
+   "units": {
+    "Zealot": 2,
+    "Stalker": 10,
+    "Adept": 3,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 3,
+    "Phoenix": 0
+   },
+   "mark": 322,
+   "focus": 1,
+   "side": 5,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "NightMare",
+   "archive": "esl.zip",
+   "file": "84c16d5271b889207380ea6f3a6dbe16.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Ghost River",
+   "name": "一波 · 机械台 · 使徒＋狂热者",
+   "style": 0,
+   "expand": [
+    374
+   ],
+   "prod": [
+    41,
+    69,
+    267,
+    273,
+    443
+   ],
+   "tech": [
+    [
+     260,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    49,
+    388
+   ],
+   "units": {
+    "Zealot": 2,
+    "Stalker": 2,
+    "Adept": 3,
+    "Immortal": 1,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 339,
+   "focus": 2,
+   "side": 0,
+   "techid": 1,
+   "early": 7
+  },
+  {
+   "player": "Classic",
+   "archive": "esl.zip",
+   "file": "57086689b0dc8348c619dc2c0607764b.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Site Delta",
+   "name": "压制 · 星门 · 使徒＋先知",
+   "style": 1,
+   "expand": [
+    87,
+    229
+   ],
+   "prod": [
+    38,
+    203,
+    255,
+    258,
+    385,
+    386,
+    390,
+    393
+   ],
+   "tech": [
+    [
+     139,
+     "Stargate"
+    ],
+    [
+     234,
+     "TwilightCouncil"
+    ],
+    [
+     292,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    48,
+    108,
+    247,
+    249,
+    442,
+    446
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 0,
+    "Adept": 19,
+    "Immortal": 1,
+    "Colossus": 0,
+    "Oracle": 2,
+    "Phoenix": 0
+   },
+   "mark": 297,
+   "focus": 2,
+   "side": 5,
+   "techid": 2,
+   "early": 4
+  }
+ ],
+ "TT": [
+  {
+   "player": "ByuN",
+   "archive": "full.zip",
+   "file": "50b87d9bb28d16f6f223551e95ff36b7.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Oceanborn",
+   "name": "一波 · 重工厂 · 陆战队员＋攻城坦克",
+   "style": 0,
+   "expand": [
+    185,
+    371
+   ],
+   "prod": [
+    40,
+    53,
+    435
+   ],
+   "tech": [
+    [
+     135,
+     "Factory"
+    ],
+    [
+     203,
+     "Starport"
+    ],
+    [
+     210,
+     "BarracksReactor"
+    ],
+    [
+     263,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    43,
+    68,
+    263,
+    400
+   ],
+   "units": {
+    "Marine": 20,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 3,
+    "Medivac": 3,
+    "VikingFighter": 1,
+    "Cyclone": 2
+   },
+   "mark": 301,
+   "focus": 0,
+   "side": 3,
+   "techid": 0,
+   "early": 1
+  },
+  {
+   "player": "Spirit",
+   "archive": "full.zip",
+   "file": "9c11be516722bf7213fe172b33c682f7.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Site Delta",
+   "name": "运营 · 重工厂 · 恶火＋维京战机",
+   "style": 2,
+   "expand": [
+    108,
+    442
+   ],
+   "prod": [
+    44
+   ],
+   "tech": [
+    [
+     120,
+     "Factory"
+    ],
+    [
+     126,
+     "BarracksReactor"
+    ],
+    [
+     166,
+     "Starport"
+    ],
+    [
+     176,
+     "BarracksTechLab"
+    ],
+    [
+     239,
+     "BarracksReactor"
+    ],
+    [
+     251,
+     "Factory"
+    ],
+    [
+     285,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    29,
+    142,
+    201,
+    276
+   ],
+   "units": {
+    "Marine": 0,
+    "Marauder": 0,
+    "Hellion": 12,
+    "SiegeTank": 4,
+    "Medivac": 0,
+    "VikingFighter": 6,
+    "Cyclone": 2
+   },
+   "mark": 301,
+   "focus": 2,
+   "side": 5,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "GuMiho",
+   "archive": "iem-long.zip",
+   "file": "9a5edb59e6af46834ce4e5153a030e95.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hecate",
+   "name": "运营 · 科技实验室 · 劫掠者＋陆战队员",
+   "style": 2,
+   "expand": [
+    101,
+    262
+   ],
+   "prod": [
+    40,
+    297,
+    301,
+    380,
+    381
+   ],
+   "tech": [
+    [
+     121,
+     "BarracksTechLab"
+    ],
+    [
+     153,
+     "Factory"
+    ],
+    [
+     198,
+     "Starport"
+    ],
+    [
+     362,
+     "BarracksReactor"
+    ],
+    [
+     381,
+     "BarracksReactor"
+    ],
+    [
+     437,
+     "BarracksReactor"
+    ],
+    [
+     437,
+     "BarracksReactor"
+    ],
+    [
+     443,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    44,
+    119,
+    359,
+    360,
+    445
+   ],
+   "units": {
+    "Marine": 4,
+    "Marauder": 9,
+    "Hellion": 1,
+    "SiegeTank": 0,
+    "Medivac": 2,
+    "VikingFighter": 1,
+    "Cyclone": 1
+   },
+   "mark": 265,
+   "focus": 1,
+   "side": 0,
+   "techid": 3,
+   "early": 5
+  },
+  {
+   "player": "Cure",
+   "archive": "full.zip",
+   "file": "501895a6d6322b8f981e8d378435f991.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Site Delta",
+   "name": "偷经济 · 重工厂 · 陆战队员＋恶火",
+   "style": 3,
+   "expand": [
+    98,
+    156
+   ],
+   "prod": [
+    40,
+    310,
+    310,
+    354,
+    355
+   ],
+   "tech": [
+    [
+     140,
+     "Factory"
+    ],
+    [
+     159,
+     "BarracksReactor"
+    ],
+    [
+     190,
+     "Starport"
+    ],
+    [
+     203,
+     "BarracksTechLab"
+    ],
+    [
+     251,
+     "BarracksTechLab"
+    ],
+    [
+     373,
+     "BarracksReactor"
+    ],
+    [
+     374,
+     "BarracksReactor"
+    ],
+    [
+     414,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    43,
+    159,
+    237,
+    297
+   ],
+   "units": {
+    "Marine": 7,
+    "Marauder": 0,
+    "Hellion": 6,
+    "SiegeTank": 2,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 2
+   },
+   "mark": 299,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 2
+  },
+  {
+   "player": "ByuN",
+   "archive": "iem-long.zip",
+   "file": "451135895e21594ad900c64b372c0030.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Goldenaura",
+   "name": "一波 · 重工厂 · 飓风",
+   "style": 0,
+   "expand": [
+    186,
+    330
+   ],
+   "prod": [
+    35,
+    55
+   ],
+   "tech": [
+    [
+     151,
+     "Factory"
+    ],
+    [
+     217,
+     "Starport"
+    ],
+    [
+     360,
+     "BarracksTechLab"
+    ],
+    [
+     387,
+     "Factory"
+    ],
+    [
+     449,
+     "Factory"
+    ],
+    [
+     454,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    40,
+    93,
+    255,
+    354
+   ],
+   "units": {
+    "Marine": 0,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 10
+   },
+   "mark": 378,
+   "focus": 6,
+   "side": 6,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "GuMiho",
+   "archive": "full.zip",
+   "file": "418732d3d862a18e2e7f4492a710b248.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Site Delta",
+   "name": "压制 · 重工厂 · 维京战机＋攻城坦克",
+   "style": 1,
+   "expand": [
+    101,
+    251
+   ],
+   "prod": [
+    44
+   ],
+   "tech": [
+    [
+     111,
+     "Factory"
+    ],
+    [
+     158,
+     "Starport"
+    ],
+    [
+     162,
+     "BarracksReactor"
+    ],
+    [
+     282,
+     "BarracksTechLab"
+    ],
+    [
+     327,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    28,
+    133,
+    268,
+    269
+   ],
+   "units": {
+    "Marine": 6,
+    "Marauder": 0,
+    "Hellion": 1,
+    "SiegeTank": 4,
+    "Medivac": 1,
+    "VikingFighter": 9,
+    "Cyclone": 2
+   },
+   "mark": 243,
+   "focus": 5,
+   "side": 3,
+   "techid": 0,
+   "early": 6
+  },
+  {
+   "player": "Clem",
+   "archive": "esl.zip",
+   "file": "ad4765e23e35ffb070075cb755003540.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Crimson Court",
+   "name": "运营 · 反应堆 · 陆战队员＋攻城坦克",
+   "style": 2,
+   "expand": [
+    153,
+    337
+   ],
+   "prod": [
+    41,
+    347,
+    350,
+    409,
+    413
+   ],
+   "tech": [
+    [
+     88,
+     "BarracksReactor"
+    ],
+    [
+     102,
+     "Factory"
+    ],
+    [
+     191,
+     "Starport"
+    ],
+    [
+     398,
+     "BarracksReactor"
+    ],
+    [
+     465,
+     "BarracksReactor"
+    ],
+    [
+     465,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    43,
+    55,
+    241,
+    356
+   ],
+   "units": {
+    "Marine": 16,
+    "Marauder": 0,
+    "Hellion": 3,
+    "SiegeTank": 3,
+    "Medivac": 1,
+    "VikingFighter": 0,
+    "Cyclone": 1
+   },
+   "mark": 264,
+   "focus": 0,
+   "side": 3,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Spirit",
+   "archive": "iem-long.zip",
+   "file": "e6a9a59120b2dbbc05b88e54d1c6d458.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "偷经济 · 重工厂 · 陆战队员＋攻城坦克",
+   "style": 3,
+   "expand": [
+    104,
+    172
+   ],
+   "prod": [
+    44,
+    202,
+    240,
+    361,
+    364
+   ],
+   "tech": [
+    [
+     115,
+     "Factory"
+    ],
+    [
+     166,
+     "BarracksReactor"
+    ],
+    [
+     250,
+     "BarracksTechLab"
+    ],
+    [
+     289,
+     "BarracksReactor"
+    ],
+    [
+     298,
+     "Starport"
+    ],
+    [
+     411,
+     "BarracksTechLab"
+    ],
+    [
+     411,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    29,
+    195,
+    261,
+    294,
+    437,
+    438
+   ],
+   "units": {
+    "Marine": 25,
+    "Marauder": 2,
+    "Hellion": 0,
+    "SiegeTank": 3,
+    "Medivac": 2,
+    "VikingFighter": 0,
+    "Cyclone": 1
+   },
+   "mark": 279,
+   "focus": 0,
+   "side": 3,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "Dolan",
+   "archive": "esl.zip",
+   "file": "2a71760720ca57e7af65a26e33393165.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[M] Oceanborn",
+   "name": "一波 · 重工厂 · 攻城坦克＋陆战队员",
+   "style": 0,
+   "expand": [
+    211
+   ],
+   "prod": [
+    39
+   ],
+   "tech": [
+    [
+     101,
+     "Factory"
+    ],
+    [
+     147,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    43,
+    52
+   ],
+   "units": {
+    "Marine": 1,
+    "Marauder": 0,
+    "Hellion": 1,
+    "SiegeTank": 1,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 225,
+   "focus": 3,
+   "side": 0,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "Bunny",
+   "archive": "iem-long.zip",
+   "file": "90c8088da32c7068f8178703b444991f.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Solaris",
+   "name": "压制 · 重工厂 · 陆战队员＋飓风",
+   "style": 1,
+   "expand": [
+    99
+   ],
+   "prod": [
+    40
+   ],
+   "tech": [
+    [
+     123,
+     "Factory"
+    ],
+    [
+     220,
+     "Starport"
+    ],
+    [
+     245,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    43,
+    132
+   ],
+   "units": {
+    "Marine": 9,
+    "Marauder": 0,
+    "Hellion": 3,
+    "SiegeTank": 0,
+    "Medivac": 1,
+    "VikingFighter": 0,
+    "Cyclone": 2
+   },
+   "mark": 227,
+   "focus": 0,
+   "side": 6,
+   "techid": 0,
+   "early": 8
+  }
+ ],
+ "ZZ": [
+  {
+   "player": "SHIN",
+   "archive": "iem-long.zip",
+   "file": "cdb324145fb641e67de5f2da95d0ba51.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Solaris",
+   "name": "一波 · 爆虫巢穴 · 跳虫＋虫后",
+   "style": 0,
+   "expand": [
+    37
+   ],
+   "prod": [
+    64
+   ],
+   "tech": [
+    [
+     259,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    14,
+    42,
+    56,
+    257
+   ],
+   "units": {
+    "Zergling": 106,
+    "Queen": 2,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 155,
+   "focus": 0,
+   "side": 1,
+   "techid": 1,
+   "early": 52
+  },
+  {
+   "player": "Dark",
+   "archive": "iem-long.zip",
+   "file": "56cebaefa5ff3c3bb64c18a51ea10730.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hecate",
+   "name": "运营 · 蟑螂温室 · 蟑螂＋虫后",
+   "style": 2,
+   "expand": [
+    37,
+    247
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     201,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    15,
+    43,
+    88,
+    215,
+    216,
+    232
+   ],
+   "units": {
+    "Zergling": 0,
+    "Queen": 8,
+    "Roach": 33,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 308,
+   "focus": 2,
+   "side": 1,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "Dark",
+   "archive": "iem-long.zip",
+   "file": "8c3d834c9f7c645bcee621ea5ec4d7aa.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Site Delta",
+   "name": "运营 · 蟑螂温室 · 异龙＋跳虫",
+   "style": 2,
+   "expand": [
+    48,
+    255,
+    382
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     204,
+     "RoachWarren"
+    ],
+    [
+     218,
+     "Spire"
+    ]
+   ],
+   "gas": [
+    69,
+    190,
+    191,
+    216,
+    300,
+    317
+   ],
+   "units": {
+    "Zergling": 24,
+    "Queen": 3,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 15
+   },
+   "mark": 315,
+   "focus": 4,
+   "side": 0,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "Serral",
+   "archive": "full.zip",
+   "file": "bc284c45603fddc9e61c01dba58ea4d1.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Dynasty",
+   "name": "偷经济 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 3,
+   "expand": [
+    47,
+    98
+   ],
+   "prod": [
+    71
+   ],
+   "tech": [
+    [
+     172,
+     "RoachWarren"
+    ],
+    [
+     357,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    157,
+    158,
+    183
+   ],
+   "units": {
+    "Zergling": 88,
+    "Queen": 6,
+    "Roach": 17,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 244,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "Serral",
+   "archive": "iem-long.zip",
+   "file": "50e3bf3f57a84ed10eb18415a4d72378.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "一波 · 蟑螂温室 · 蟑螂＋跳虫",
+   "style": 0,
+   "expand": [
+    38,
+    295
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     128,
+     "RoachWarren"
+    ],
+    [
+     395,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    14,
+    43,
+    232
+   ],
+   "units": {
+    "Zergling": 6,
+    "Queen": 2,
+    "Roach": 51,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 201,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 12
+  },
+  {
+   "player": "Solar",
+   "archive": "esl.zip",
+   "file": "1c8f5d1d75a56e7888157574eeddbb58.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "Alcyone LE",
+   "name": "压制 · 基础 · 跳虫＋虫后",
+   "style": 1,
+   "expand": [
+    83,
+    92,
+    114
+   ],
+   "prod": [
+    17
+   ],
+   "tech": [],
+   "gas": [
+    189
+   ],
+   "units": {
+    "Zergling": 28,
+    "Queen": 3,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 93,
+   "focus": 0,
+   "side": 1,
+   "techid": -1,
+   "early": 16
+  },
+  {
+   "player": "Reynor",
+   "archive": "iem-long.zip",
+   "file": "fd4616f833cf85d87135ed0192cbee0e.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Site Delta",
+   "name": "运营 · 蟑螂温室 · 跳虫＋虫后",
+   "style": 2,
+   "expand": [
+    36,
+    301,
+    354
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     194,
+     "RoachWarren"
+    ],
+    [
+     251,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    14,
+    41,
+    86,
+    224
+   ],
+   "units": {
+    "Zergling": 138,
+    "Queen": 4,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 235,
+   "focus": 0,
+   "side": 1,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "Scarlett",
+   "archive": "iem-long.zip",
+   "file": "f3e47f2a6c71c0e6079f1ddf4c8c9d50.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Goldenaura",
+   "name": "偷经济 · 尖塔 · 跳虫＋异龙",
+   "style": 3,
+   "expand": [
+    48,
+    79,
+    277
+   ],
+   "prod": [
+    99
+   ],
+   "tech": [
+    [
+     289,
+     "Spire"
+    ]
+   ],
+   "gas": [
+    88,
+    209,
+    211,
+    241
+   ],
+   "units": {
+    "Zergling": 88,
+    "Queen": 3,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 11
+   },
+   "mark": 271,
+   "focus": 0,
+   "side": 4,
+   "techid": 3,
+   "early": 0
+  },
+  {
+   "player": "Rogue",
+   "archive": "esl.zip",
+   "file": "5bfe2db6996950e6b425b6ba3c80cd3d.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Site Delta",
+   "name": "一波 · 尖塔 · 跳虫＋蟑螂",
+   "style": 0,
+   "expand": [
+    49
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     342,
+     "Spire"
+    ],
+    [
+     349,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    69,
+    304,
+    330,
+    333
+   ],
+   "units": {
+    "Zergling": 48,
+    "Queen": 3,
+    "Roach": 7,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 157,
+   "focus": 0,
+   "side": 2,
+   "techid": 3,
+   "early": 34
+  },
+  {
+   "player": "Dark",
+   "archive": "full.zip",
+   "file": "544430dd38f89ca68663824384640022.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Goldenaura",
+   "name": "压制 · 爆虫巢穴 · 蟑螂＋跳虫",
+   "style": 1,
+   "expand": [
+    48,
+    154,
+    397
+   ],
+   "prod": [
+    74
+   ],
+   "tech": [
+    [
+     168,
+     "BanelingNest"
+    ],
+    [
+     229,
+     "RoachWarren"
+    ],
+    [
+     310,
+     "Spire"
+    ]
+   ],
+   "gas": [
+    68,
+    257,
+    257,
+    276,
+    293,
+    308
+   ],
+   "units": {
+    "Zergling": 10,
+    "Queen": 3,
+    "Roach": 24,
+    "Hydralisk": 0,
+    "Mutalisk": 5
+   },
+   "mark": 220,
+   "focus": 2,
+   "side": 0,
+   "techid": 1,
+   "early": 10
+  }
+ ],
+ "TP": [
+  {
+   "player": "Astrea",
+   "archive": "full.zip",
+   "file": "f5e09d9ef3f17156f0d72362e28ffb46.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Ghost River",
+   "name": "一波 · 光影议会 · 追猎者＋狂热者",
+   "style": 0,
+   "expand": [
+    184
+   ],
+   "prod": [
+    37,
+    161,
+    310,
+    336
+   ],
+   "tech": [
+    [
+     122,
+     "TwilightCouncil"
+    ],
+    [
+     206,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    45,
+    53
+   ],
+   "units": {
+    "Zealot": 3,
+    "Stalker": 19,
+    "Adept": 0,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 1
+   },
+   "mark": 297,
+   "focus": 1,
+   "side": 0,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "Holden",
+   "archive": "esl.zip",
+   "file": "f385ba011c706d008576dda27a865b88.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Oceanborn",
+   "name": "压制 · 星门 · 使徒＋追猎者",
+   "style": 1,
+   "expand": [
+    93
+   ],
+   "prod": [
+    35,
+    232,
+    241,
+    255,
+    266,
+    271
+   ],
+   "tech": [
+    [
+     153,
+     "Stargate"
+    ],
+    [
+     209,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    46,
+    109,
+    259
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 1,
+    "Adept": 20,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 312,
+   "focus": 2,
+   "side": 1,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Harstem",
+   "archive": "iem-long.zip",
+   "file": "920342aaeff973c5257fd8ad13e6c1ff.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Oceanborn",
+   "name": "运营 · 星门 · 凤凰＋巨像",
+   "style": 2,
+   "expand": [
+    79,
+    292
+   ],
+   "prod": [
+    37,
+    372,
+    424,
+    428,
+    469
+   ],
+   "tech": [
+    [
+     136,
+     "Stargate"
+    ],
+    [
+     190,
+     "RoboticsFacility"
+    ],
+    [
+     469,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    46,
+    97,
+    200,
+    202,
+    415,
+    421,
+    471
+   ],
+   "units": {
+    "Zealot": 1,
+    "Stalker": 0,
+    "Adept": 2,
+    "Immortal": 1,
+    "Colossus": 2,
+    "Oracle": 0,
+    "Phoenix": 8
+   },
+   "mark": 310,
+   "focus": 6,
+   "side": 4,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Classic",
+   "archive": "iem-long.zip",
+   "file": "13fc96236410bd154ca991947dbadc97.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "偷经济 · 星门 · 凤凰＋追猎者",
+   "style": 3,
+   "expand": [
+    93,
+    115,
+    328
+   ],
+   "prod": [
+    37,
+    250,
+    458,
+    462,
+    463,
+    478
+   ],
+   "tech": [
+    [
+     154,
+     "Stargate"
+    ],
+    [
+     241,
+     "RoboticsFacility"
+    ],
+    [
+     449,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    104,
+    265,
+    267,
+    432,
+    438
+   ],
+   "units": {
+    "Zealot": 2,
+    "Stalker": 4,
+    "Adept": 2,
+    "Immortal": 1,
+    "Colossus": 1,
+    "Oracle": 0,
+    "Phoenix": 4
+   },
+   "mark": 323,
+   "focus": 6,
+   "side": 1,
+   "techid": 2,
+   "early": 4
+  },
+  {
+   "player": "Nice",
+   "archive": "esl.zip",
+   "file": "07814398bc59565c1976e612440ed6d2.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Oceanborn",
+   "name": "一波 · 星门 · 使徒＋狂热者",
+   "style": 0,
+   "expand": [],
+   "prod": [
+    36,
+    222
+   ],
+   "tech": [
+    [
+     121,
+     "Stargate"
+    ]
+   ],
+   "gas": [
+    45,
+    56
+   ],
+   "units": {
+    "Zealot": 1,
+    "Stalker": 1,
+    "Adept": 4,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 359,
+   "focus": 2,
+   "side": 0,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "NightMare",
+   "archive": "esl.zip",
+   "file": "7114fa66b47aef911e9cdad4116f83ae.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "Site Delta LE",
+   "name": "压制 · 光影议会 · 狂热者＋追猎者",
+   "style": 1,
+   "expand": [
+    93,
+    260,
+    449
+   ],
+   "prod": [
+    37,
+    156,
+    217,
+    275,
+    276,
+    278,
+    285,
+    454
+   ],
+   "tech": [
+    [
+     139,
+     "TwilightCouncil"
+    ],
+    [
+     205,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    48,
+    107,
+    226,
+    297
+   ],
+   "units": {
+    "Zealot": 18,
+    "Stalker": 4,
+    "Adept": 1,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 334,
+   "focus": 0,
+   "side": 1,
+   "techid": 0,
+   "early": 5
+  },
+  {
+   "player": "herO",
+   "archive": "esl.zip",
+   "file": "ba45220f10bd26313537c66954eb828e.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Ghost River",
+   "name": "运营 · 机械台 · 狂热者＋追猎者",
+   "style": 2,
+   "expand": [
+    77,
+    475
+   ],
+   "prod": [
+    36,
+    186,
+    336,
+    337,
+    339,
+    375,
+    378,
+    383
+   ],
+   "tech": [
+    [
+     144,
+     "RoboticsFacility"
+    ],
+    [
+     243,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    46,
+    95,
+    236,
+    237
+   ],
+   "units": {
+    "Zealot": 4,
+    "Stalker": 4,
+    "Adept": 1,
+    "Immortal": 1,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 393,
+   "focus": 0,
+   "side": 1,
+   "techid": 1,
+   "early": 3
+  },
+  {
+   "player": "herO",
+   "archive": "iem-long.zip",
+   "file": "63f3cfdae0cb5347f0708f9b2ee5db8a.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "压制 · 星门 · 追猎者＋先知",
+   "style": 1,
+   "expand": [
+    132,
+    335
+   ],
+   "prod": [
+    35,
+    207,
+    208,
+    367,
+    425,
+    427,
+    428
+   ],
+   "tech": [
+    [
+     121,
+     "Stargate"
+    ],
+    [
+     240,
+     "TwilightCouncil"
+    ],
+    [
+     376,
+     "RoboticsFacility"
+    ],
+    [
+     434,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    42,
+    56,
+    446
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 15,
+    "Adept": 2,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 3,
+    "Phoenix": 1
+   },
+   "mark": 268,
+   "focus": 1,
+   "side": 5,
+   "techid": 2,
+   "early": 4
+  },
+  {
+   "player": "herO",
+   "archive": "esl.zip",
+   "file": "46fd42026eafc35771a8c3a4a3ba22f7.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Amphion",
+   "name": "一波 · 机械台 · 追猎者＋使徒",
+   "style": 0,
+   "expand": [
+    179
+   ],
+   "prod": [
+    37,
+    68
+   ],
+   "tech": [
+    [
+     239,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    56,
+    181
+   ],
+   "units": {
+    "Zealot": 1,
+    "Stalker": 5,
+    "Adept": 4,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 247,
+   "focus": 1,
+   "side": 2,
+   "techid": 1,
+   "early": 6
+  },
+  {
+   "player": "Nice",
+   "archive": "esl.zip",
+   "file": "bee046c29652c5fa051d4a2fabcb1caf.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Crimson Court",
+   "name": "压制 · 星门 · 凤凰＋狂热者",
+   "style": 1,
+   "expand": [
+    92,
+    375
+   ],
+   "prod": [
+    37,
+    223,
+    226
+   ],
+   "tech": [
+    [
+     139,
+     "Stargate"
+    ],
+    [
+     258,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    46,
+    104,
+    265
+   ],
+   "units": {
+    "Zealot": 11,
+    "Stalker": 0,
+    "Adept": 8,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 9
+   },
+   "mark": 282,
+   "focus": 6,
+   "side": 0,
+   "techid": 2,
+   "early": 5
+  }
+ ],
+ "PT": [
+  {
+   "player": "Cure",
+   "archive": "iem-long.zip",
+   "file": "63f3cfdae0cb5347f0708f9b2ee5db8a.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "一波 · 重工厂 · 陆战队员＋飓风",
+   "style": 0,
+   "expand": [
+    283
+   ],
+   "prod": [
+    45,
+    379,
+    381,
+    464,
+    467
+   ],
+   "tech": [
+    [
+     97,
+     "Factory"
+    ],
+    [
+     110,
+     "BarracksReactor"
+    ],
+    [
+     164,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    28,
+    143,
+    451,
+    452
+   ],
+   "units": {
+    "Marine": 27,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 2,
+    "Medivac": 1,
+    "VikingFighter": 0,
+    "Cyclone": 4
+   },
+   "mark": 211,
+   "focus": 0,
+   "side": 6,
+   "techid": 0,
+   "early": 10
+  },
+  {
+   "player": "Kelazhur",
+   "archive": "iem-long.zip",
+   "file": "2127e40ed031ff59e4392354efb1bbed.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Radhuset Station",
+   "name": "压制 · 科技实验室 · 陆战队员＋劫掠者",
+   "style": 1,
+   "expand": [
+    75,
+    165
+   ],
+   "prod": [
+    40,
+    114,
+    181,
+    270,
+    276
+   ],
+   "tech": [
+    [
+     226,
+     "BarracksTechLab"
+    ],
+    [
+     266,
+     "BarracksReactor"
+    ],
+    [
+     267,
+     "BarracksTechLab"
+    ],
+    [
+     317,
+     "Factory"
+    ],
+    [
+     347,
+     "BarracksReactor"
+    ],
+    [
+     347,
+     "BarracksTechLab"
+    ],
+    [
+     369,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    193,
+    198,
+    307,
+    311,
+    454,
+    455
+   ],
+   "units": {
+    "Marine": 23,
+    "Marauder": 12,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 206,
+   "focus": 0,
+   "side": 1,
+   "techid": 3,
+   "early": 10
+  },
+  {
+   "player": "Ryung",
+   "archive": "esl.zip",
+   "file": "bafaa03d1396b9991f8b9ed7f6e56880.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Oceanborn",
+   "name": "运营 · 重工厂 · 飓风＋恶火",
+   "style": 2,
+   "expand": [
+    102,
+    264
+   ],
+   "prod": [
+    39
+   ],
+   "tech": [
+    [
+     113,
+     "Factory"
+    ],
+    [
+     122,
+     "BarracksReactor"
+    ],
+    [
+     160,
+     "Starport"
+    ],
+    [
+     294,
+     "BarracksTechLab"
+    ],
+    [
+     297,
+     "Factory"
+    ],
+    [
+     312,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    43,
+    152,
+    283,
+    284
+   ],
+   "units": {
+    "Marine": 1,
+    "Marauder": 0,
+    "Hellion": 4,
+    "SiegeTank": 0,
+    "Medivac": 1,
+    "VikingFighter": 0,
+    "Cyclone": 8
+   },
+   "mark": 250,
+   "focus": 6,
+   "side": 2,
+   "techid": 0,
+   "early": 5
+  },
+  {
+   "player": "Kelazhur",
+   "archive": "iem-long.zip",
+   "file": "66ba5681a1dc140635e5cc630241546b.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Site Delta",
+   "name": "一波 · 科技实验室 · 劫掠者",
+   "style": 0,
+   "expand": [
+    283
+   ],
+   "prod": [
+    42,
+    59,
+    410,
+    419
+   ],
+   "tech": [
+    [
+     89,
+     "BarracksTechLab"
+    ],
+    [
+     110,
+     "BarracksTechLab"
+    ],
+    [
+     294,
+     "Factory"
+    ],
+    [
+     354,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    43,
+    203
+   ],
+   "units": {
+    "Marine": 0,
+    "Marauder": 23,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 227,
+   "focus": 1,
+   "side": 1,
+   "techid": 3,
+   "early": 8
+  },
+  {
+   "player": "Epic",
+   "archive": "esl.zip",
+   "file": "e60ef6289aac8af872d446f18998abd9.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "Ghost River LE",
+   "name": "一波 · 重工厂 · 飓风＋攻城坦克",
+   "style": 0,
+   "expand": [],
+   "prod": [
+    41
+   ],
+   "tech": [
+    [
+     106,
+     "Factory"
+    ],
+    [
+     141,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    46,
+    55
+   ],
+   "units": {
+    "Marine": 0,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 5,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 9
+   },
+   "mark": 305,
+   "focus": 6,
+   "side": 3,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "GuMiho",
+   "archive": "full.zip",
+   "file": "af650cbad7915768d850d36c44aaca74.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Alcyone",
+   "name": "压制 · 反应堆 · 陆战队员＋攻城坦克",
+   "style": 1,
+   "expand": [
+    148
+   ],
+   "prod": [
+    40,
+    248,
+    280
+   ],
+   "tech": [
+    [
+     87,
+     "BarracksReactor"
+    ],
+    [
+     100,
+     "Factory"
+    ],
+    [
+     179,
+     "Starport"
+    ],
+    [
+     348,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    43,
+    53,
+    348
+   ],
+   "units": {
+    "Marine": 24,
+    "Marauder": 0,
+    "Hellion": 3,
+    "SiegeTank": 4,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 282,
+   "focus": 0,
+   "side": 3,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Kelazhur",
+   "archive": "iem-long.zip",
+   "file": "84d77cc7c5c85dc57a8d91ff76551648.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Alcyone",
+   "name": "运营 · 重工厂 · 陆战队员＋医疗运输机",
+   "style": 2,
+   "expand": [
+    106,
+    256
+   ],
+   "prod": [
+    40,
+    158,
+    425,
+    466
+   ],
+   "tech": [
+    [
+     128,
+     "Factory"
+    ],
+    [
+     141,
+     "BarracksReactor"
+    ],
+    [
+     179,
+     "Starport"
+    ],
+    [
+     206,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    43,
+    138
+   ],
+   "units": {
+    "Marine": 25,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 2,
+    "VikingFighter": 2,
+    "Cyclone": 0
+   },
+   "mark": 277,
+   "focus": 0,
+   "side": 4,
+   "techid": 0,
+   "early": 5
+  },
+  {
+   "player": "Bunny",
+   "archive": "iem-long.zip",
+   "file": "16b3553964fa4659ca1a2aaa4e5e3783.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Alcyone",
+   "name": "偷经济 · 反应堆 · 陆战队员＋劫掠者",
+   "style": 3,
+   "expand": [
+    106,
+    141
+   ],
+   "prod": [
+    41,
+    184,
+    253,
+    320,
+    320
+   ],
+   "tech": [
+    [
+     121,
+     "BarracksReactor"
+    ],
+    [
+     163,
+     "Factory"
+    ],
+    [
+     232,
+     "BarracksTechLab"
+    ],
+    [
+     297,
+     "Starport"
+    ],
+    [
+     306,
+     "BarracksTechLab"
+    ],
+    [
+     369,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    43,
+    260,
+    260,
+    289,
+    402,
+    403
+   ],
+   "units": {
+    "Marine": 28,
+    "Marauder": 7,
+    "Hellion": 0,
+    "SiegeTank": 1,
+    "Medivac": 3,
+    "VikingFighter": 0,
+    "Cyclone": 1
+   },
+   "mark": 236,
+   "focus": 0,
+   "side": 1,
+   "techid": 2,
+   "early": 6
+  },
+  {
+   "player": "ByuN",
+   "archive": "iem-long.zip",
+   "file": "46334ecaedf9b11056dfea0690254817.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hecate",
+   "name": "一波 · 科技实验室 · 陆战队员＋劫掠者",
+   "style": 0,
+   "expand": [
+    102
+   ],
+   "prod": [
+    40,
+    58
+   ],
+   "tech": [
+    [
+     106,
+     "BarracksTechLab"
+    ],
+    [
+     110,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    43
+   ],
+   "units": {
+    "Marine": 8,
+    "Marauder": 4,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 195,
+   "focus": 0,
+   "side": 1,
+   "techid": 3,
+   "early": 12
+  },
+  {
+   "player": "Cure",
+   "archive": "esl.zip",
+   "file": "4d17906358a2e7d4e26682446979d1cb.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Post-Youth",
+   "name": "压制 · 重工厂 · 维京战机＋陆战队员",
+   "style": 1,
+   "expand": [
+    104,
+    478
+   ],
+   "prod": [
+    45,
+    256,
+    265
+   ],
+   "tech": [
+    [
+     114,
+     "Factory"
+    ],
+    [
+     127,
+     "BarracksReactor"
+    ],
+    [
+     160,
+     "Starport"
+    ],
+    [
+     245,
+     "BarracksTechLab"
+    ],
+    [
+     305,
+     "BarracksTechLab"
+    ],
+    [
+     326,
+     "BarracksTechLab"
+    ],
+    [
+     329,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    28,
+    126,
+    222,
+    329
+   ],
+   "units": {
+    "Marine": 8,
+    "Marauder": 2,
+    "Hellion": 0,
+    "SiegeTank": 3,
+    "Medivac": 0,
+    "VikingFighter": 6,
+    "Cyclone": 4
+   },
+   "mark": 315,
+   "focus": 5,
+   "side": 0,
+   "techid": 0,
+   "early": 3
+  }
+ ],
+ "TZ": [
+  {
+   "player": "Reynor",
+   "archive": "iem-long.zip",
+   "file": "cfb69060d15d12cdbcf1f255df886518.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Solaris",
+   "name": "一波 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 0,
+   "expand": [
+    77,
+    431
+   ],
+   "prod": [
+    50
+   ],
+   "tech": [
+    [
+     139,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    45
+   ],
+   "units": {
+    "Zergling": 110,
+    "Queen": 2,
+    "Roach": 13,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 199,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 24
+  },
+  {
+   "player": "Lambo",
+   "archive": "esl.zip",
+   "file": "0330f5f486353c1429d76dfc7b7ea17e.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Alcyone",
+   "name": "压制 · 蟑螂温室 · 蟑螂",
+   "style": 1,
+   "expand": [
+    38
+   ],
+   "prod": [
+    49
+   ],
+   "tech": [
+    [
+     97,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    65,
+    71
+   ],
+   "units": {
+    "Zergling": 0,
+    "Queen": 0,
+    "Roach": 21,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 243,
+   "focus": 2,
+   "side": 2,
+   "techid": 0,
+   "early": 7
+  },
+  {
+   "player": "Lambo",
+   "archive": "esl.zip",
+   "file": "783399b6f8b073b5985f8c65c00c1bde.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Amphion",
+   "name": "运营 · 尖塔 · 跳虫＋异龙",
+   "style": 2,
+   "expand": [
+    49,
+    216,
+    340
+   ],
+   "prod": [
+    75
+   ],
+   "tech": [
+    [
+     257,
+     "Spire"
+    ],
+    [
+     284,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    70,
+    208,
+    224,
+    224,
+    313,
+    314
+   ],
+   "units": {
+    "Zergling": 32,
+    "Queen": 5,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 10
+   },
+   "mark": 280,
+   "focus": 0,
+   "side": 4,
+   "techid": 3,
+   "early": 0
+  },
+  {
+   "player": "SHIN",
+   "archive": "iem-long.zip",
+   "file": "b20bba0bf56037cc1ad5dbe816f8b405.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "偷经济 · 爆虫巢穴 · 跳虫＋虫后",
+   "style": 3,
+   "expand": [
+    36,
+    173,
+    315,
+    431
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     298,
+     "BanelingNest"
+    ],
+    [
+     355,
+     "HydraliskDen"
+    ]
+   ],
+   "gas": [
+    15,
+    42,
+    95,
+    291,
+    304,
+    305,
+    307,
+    307
+   ],
+   "units": {
+    "Zergling": 66,
+    "Queen": 10,
+    "Roach": 0,
+    "Hydralisk": 3,
+    "Mutalisk": 0
+   },
+   "mark": 231,
+   "focus": 0,
+   "side": 1,
+   "techid": 1,
+   "early": 2
+  },
+  {
+   "player": "MarsBar",
+   "archive": "esl.zip",
+   "file": "ea0805c98c95e7e43711334fa45e6347.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Crimson Court",
+   "name": "一波 · 爆虫巢穴 · 跳虫＋虫后",
+   "style": 0,
+   "expand": [
+    76
+   ],
+   "prod": [
+    48
+   ],
+   "tech": [
+    [
+     130,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    40
+   ],
+   "units": {
+    "Zergling": 38,
+    "Queen": 1,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 156,
+   "focus": 0,
+   "side": 1,
+   "techid": 1,
+   "early": 38
+  },
+  {
+   "player": "Dark",
+   "archive": "full.zip",
+   "file": "b1455d449da7076a96ebabbb8c7cba8d.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Post-Youth",
+   "name": "压制 · 蟑螂温室 · 蟑螂＋跳虫",
+   "style": 1,
+   "expand": [
+    50,
+    106,
+    311,
+    362,
+    370
+   ],
+   "prod": [
+    75
+   ],
+   "tech": [
+    [
+     242,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    150,
+    205,
+    224,
+    226,
+    284,
+    285,
+    303,
+    304
+   ],
+   "units": {
+    "Zergling": 10,
+    "Queen": 6,
+    "Roach": 32,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 185,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 10
+  },
+  {
+   "player": "Reynor",
+   "archive": "full.zip",
+   "file": "c76af4fd0c5c7b28735bb462893576ed.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Dynasty",
+   "name": "运营 · 蟑螂温室 · 蟑螂＋虫后",
+   "style": 2,
+   "expand": [
+    39,
+    251,
+    365
+   ],
+   "prod": [
+    64
+   ],
+   "tech": [
+    [
+     170,
+     "RoachWarren"
+    ],
+    [
+     452,
+     "BanelingNest"
+    ]
+   ],
+   "gas": [
+    14,
+    42,
+    190,
+    379,
+    380,
+    397
+   ],
+   "units": {
+    "Zergling": 0,
+    "Queen": 9,
+    "Roach": 21,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 238,
+   "focus": 2,
+   "side": 1,
+   "techid": 0,
+   "early": 1
+  },
+  {
+   "player": "Dark",
+   "archive": "full.zip",
+   "file": "97b0fef3cfca5b4781ad3966b24f46d2.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Alcyone",
+   "name": "偷经济 · 蟑螂温室 · 跳虫＋蟑螂",
+   "style": 3,
+   "expand": [
+    47,
+    103
+   ],
+   "prod": [
+    71
+   ],
+   "tech": [
+    [
+     214,
+     "RoachWarren"
+    ]
+   ],
+   "gas": [
+    175,
+    216,
+    216
+   ],
+   "units": {
+    "Zergling": 94,
+    "Queen": 5,
+    "Roach": 9,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 210,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "Dark",
+   "archive": "full.zip",
+   "file": "f3464b7cb9356afc359334f9563d191c.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Dynasty",
+   "name": "一波 · 蟑螂温室 · 蟑螂＋跳虫",
+   "style": 0,
+   "expand": [
+    39,
+    302,
+    354
+   ],
+   "prod": [
+    63
+   ],
+   "tech": [
+    [
+     142,
+     "RoachWarren"
+    ],
+    [
+     448,
+     "HydraliskDen"
+    ]
+   ],
+   "gas": [
+    15,
+    43,
+    350,
+    350,
+    429,
+    429,
+    463,
+    464
+   ],
+   "units": {
+    "Zergling": 10,
+    "Queen": 6,
+    "Roach": 12,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 151,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 17
+  },
+  {
+   "player": "Scarlett",
+   "archive": "iem-long.zip",
+   "file": "0bf597e213b5ea74bc08fe651c1a28e5.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Equilibrium",
+   "name": "压制 · 尖塔 · 跳虫＋虫后",
+   "style": 1,
+   "expand": [
+    47,
+    220,
+    451
+   ],
+   "prod": [
+    71
+   ],
+   "tech": [
+    [
+     337,
+     "Spire"
+    ],
+    [
+     396,
+     "HydraliskDen"
+    ]
+   ],
+   "gas": [
+    73,
+    288,
+    289,
+    416,
+    417,
+    417
+   ],
+   "units": {
+    "Zergling": 80,
+    "Queen": 13,
+    "Roach": 0,
+    "Hydralisk": 0,
+    "Mutalisk": 0
+   },
+   "mark": 156,
+   "focus": 0,
+   "side": 1,
+   "techid": 3,
+   "early": 6
+  }
+ ],
+ "ZT": [
+  {
+   "player": "ByuN",
+   "archive": "iem-long.zip",
+   "file": "40a69b0764957e541db5d87c29c73099.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "一波 · 反应堆 · 陆战队员＋医疗运输机",
+   "style": 0,
+   "expand": [
+    58,
+    278
+   ],
+   "prod": [
+    72,
+    94,
+    110,
+    148,
+    327
+   ],
+   "tech": [
+    [
+     122,
+     "BarracksReactor"
+    ],
+    [
+     140,
+     "BarracksTechLab"
+    ],
+    [
+     162,
+     "BarracksTechLab"
+    ],
+    [
+     284,
+     "Factory"
+    ],
+    [
+     296,
+     "BarracksReactor"
+    ],
+    [
+     332,
+     "Starport"
+    ],
+    [
+     379,
+     "BarracksReactor"
+    ],
+    [
+     385,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    80,
+    281,
+    283,
+    290,
+    460,
+    460
+   ],
+   "units": {
+    "Marine": 48,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 1,
+    "Medivac": 2,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 213,
+   "focus": 0,
+   "side": 4,
+   "techid": 2,
+   "early": 12
+  },
+  {
+   "player": "Maru",
+   "archive": "iem-long.zip",
+   "file": "07024faa9815aae12d3784d4e77add94.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Alcyone",
+   "name": "偷经济 · 重工厂 · 飓风＋恶火",
+   "style": 3,
+   "expand": [
+    132,
+    170
+   ],
+   "prod": [
+    41,
+    57
+   ],
+   "tech": [
+    [
+     184,
+     "Factory"
+    ],
+    [
+     185,
+     "BarracksReactor"
+    ],
+    [
+     219,
+     "Factory"
+    ],
+    [
+     233,
+     "Factory"
+    ],
+    [
+     250,
+     "BarracksTechLab"
+    ],
+    [
+     266,
+     "Factory"
+    ],
+    [
+     445,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    46,
+    138,
+    268,
+    302
+   ],
+   "units": {
+    "Marine": 0,
+    "Marauder": 0,
+    "Hellion": 8,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 13
+   },
+   "mark": 333,
+   "focus": 6,
+   "side": 2,
+   "techid": 0,
+   "early": 0
+  },
+  {
+   "player": "Maru",
+   "archive": "esl.zip",
+   "file": "7b478c7030c1e1e235869327ebe943bc.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Amphion",
+   "name": "运营 · 重工厂 · 陆战队员＋恶火",
+   "style": 2,
+   "expand": [
+    102,
+    216,
+    439
+   ],
+   "prod": [
+    39,
+    322,
+    322,
+    351,
+    351
+   ],
+   "tech": [
+    [
+     135,
+     "Factory"
+    ],
+    [
+     187,
+     "BarracksReactor"
+    ],
+    [
+     188,
+     "Starport"
+    ],
+    [
+     245,
+     "BarracksTechLab"
+    ],
+    [
+     400,
+     "BarracksReactor"
+    ],
+    [
+     400,
+     "BarracksReactor"
+    ],
+    [
+     471,
+     "Factory"
+    ]
+   ],
+   "gas": [
+    47,
+    232,
+    309,
+    367,
+    432,
+    433
+   ],
+   "units": {
+    "Marine": 14,
+    "Marauder": 0,
+    "Hellion": 6,
+    "SiegeTank": 0,
+    "Medivac": 2,
+    "VikingFighter": 1,
+    "Cyclone": 0
+   },
+   "mark": 302,
+   "focus": 0,
+   "side": 2,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "GuMiho",
+   "archive": "esl.zip",
+   "file": "ea641ff615a5ff0bc23361f8aee9b8dc.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Alcyone",
+   "name": "偷经济 · 科技实验室 · 陆战队员＋劫掠者",
+   "style": 3,
+   "expand": [
+    131,
+    170
+   ],
+   "prod": [
+    40,
+    59,
+    221,
+    397,
+    397
+   ],
+   "tech": [
+    [
+     183,
+     "BarracksTechLab"
+    ],
+    [
+     299,
+     "BarracksReactor"
+    ],
+    [
+     309,
+     "Factory"
+    ],
+    [
+     336,
+     "BarracksReactor"
+    ],
+    [
+     355,
+     "Starport"
+    ],
+    [
+     452,
+     "BarracksReactor"
+    ],
+    [
+     452,
+     "BarracksReactor"
+    ]
+   ],
+   "gas": [
+    44,
+    190,
+    359,
+    361
+   ],
+   "units": {
+    "Marine": 18,
+    "Marauder": 8,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 294,
+   "focus": 0,
+   "side": 1,
+   "techid": 3,
+   "early": 2
+  },
+  {
+   "player": "ByuN",
+   "archive": "esl.zip",
+   "file": "b6e3f80e607313fc8b8b5d9977ab16d6.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Crimson Court",
+   "name": "一波 · 科技实验室 · 陆战队员",
+   "style": 0,
+   "expand": [
+    186,
+    230
+   ],
+   "prod": [
+    40,
+    59,
+    79
+   ],
+   "tech": [
+    [
+     240,
+     "BarracksTechLab"
+    ],
+    [
+     257,
+     "BarracksReactor"
+    ],
+    [
+     258,
+     "Factory"
+    ],
+    [
+     260,
+     "BarracksReactor"
+    ],
+    [
+     302,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    44,
+    102,
+    312
+   ],
+   "units": {
+    "Marine": 1,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 316,
+   "focus": 0,
+   "side": 0,
+   "techid": 3,
+   "early": 0
+  },
+  {
+   "player": "Bunny",
+   "archive": "iem-long.zip",
+   "file": "3d8c4e24500699c7b1fa46777dc4a373.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Solaris",
+   "name": "压制 · 重工厂 · 陆战队员＋医疗运输机",
+   "style": 1,
+   "expand": [
+    98
+   ],
+   "prod": [
+    40,
+    263,
+    272,
+    279,
+    280
+   ],
+   "tech": [
+    [
+     128,
+     "Factory"
+    ],
+    [
+     140,
+     "BarracksReactor"
+    ],
+    [
+     172,
+     "Starport"
+    ],
+    [
+     183,
+     "BarracksTechLab"
+    ],
+    [
+     212,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    42,
+    135,
+    267,
+    313
+   ],
+   "units": {
+    "Marine": 38,
+    "Marauder": 0,
+    "Hellion": 6,
+    "SiegeTank": 3,
+    "Medivac": 5,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 253,
+   "focus": 0,
+   "side": 4,
+   "techid": 0,
+   "early": 5
+  },
+  {
+   "player": "Spirit",
+   "archive": "esl.zip",
+   "file": "0330f5f486353c1429d76dfc7b7ea17e.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Alcyone",
+   "name": "运营 · 重工厂 · 飓风＋陆战队员",
+   "style": 2,
+   "expand": [
+    59
+   ],
+   "prod": [
+    73
+   ],
+   "tech": [
+    [
+     142,
+     "Factory"
+    ],
+    [
+     153,
+     "BarracksReactor"
+    ],
+    [
+     254,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    82,
+    90
+   ],
+   "units": {
+    "Marine": 3,
+    "Marauder": 0,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 3
+   },
+   "mark": 349,
+   "focus": 6,
+   "side": 0,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "Coffee",
+   "archive": "full.zip",
+   "file": "07939081e63f0e09ab3471ebeb1f95b5.SC2Replay",
+   "version": "5.0.13.92440",
+   "map": "[EWC] Oceanborn",
+   "name": "偷经济 · 重工厂 · 恶火＋陆战队员",
+   "style": 3,
+   "expand": [
+    97,
+    157
+   ],
+   "prod": [
+    40,
+    263,
+    264,
+    280,
+    282
+   ],
+   "tech": [
+    [
+     122,
+     "Factory"
+    ],
+    [
+     194,
+     "BarracksReactor"
+    ],
+    [
+     236,
+     "BarracksTechLab"
+    ],
+    [
+     254,
+     "BarracksTechLab"
+    ]
+   ],
+   "gas": [
+    45,
+    239,
+    274
+   ],
+   "units": {
+    "Marine": 3,
+    "Marauder": 0,
+    "Hellion": 5,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 304,
+   "focus": 2,
+   "side": 0,
+   "techid": 0,
+   "early": 5
+  },
+  {
+   "player": "gumiho",
+   "archive": "iem-long.zip",
+   "file": "bc50bd5131cba25142ff5b561d22ae86.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "一波 · 科技实验室 · 劫掠者＋陆战队员",
+   "style": 0,
+   "expand": [
+    422
+   ],
+   "prod": [
+    41,
+    53,
+    65
+   ],
+   "tech": [
+    [
+     178,
+     "BarracksTechLab"
+    ],
+    [
+     194,
+     "BarracksTechLab"
+    ],
+    [
+     196,
+     "BarracksTechLab"
+    ],
+    [
+     313,
+     "Factory"
+    ],
+    [
+     362,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    136,
+    156
+   ],
+   "units": {
+    "Marine": 15,
+    "Marauder": 21,
+    "Hellion": 0,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 161,
+   "focus": 1,
+   "side": 0,
+   "techid": 3,
+   "early": 13
+  },
+  {
+   "player": "GuMiho",
+   "archive": "esl.zip",
+   "file": "ea0805c98c95e7e43711334fa45e6347.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Crimson Court",
+   "name": "压制 · 反应堆 · 陆战队员＋恶火",
+   "style": 1,
+   "expand": [
+    98
+   ],
+   "prod": [
+    40
+   ],
+   "tech": [
+    [
+     87,
+     "BarracksReactor"
+    ],
+    [
+     130,
+     "Factory"
+    ],
+    [
+     174,
+     "Starport"
+    ]
+   ],
+   "gas": [
+    43,
+    224
+   ],
+   "units": {
+    "Marine": 7,
+    "Marauder": 0,
+    "Hellion": 4,
+    "SiegeTank": 0,
+    "Medivac": 0,
+    "VikingFighter": 0,
+    "Cyclone": 0
+   },
+   "mark": 202,
+   "focus": 0,
+   "side": 2,
+   "techid": 2,
+   "early": 11
+  }
+ ],
+ "PP": [
+  {
+   "player": "llllllllllll",
+   "archive": "iem-long.zip",
+   "file": "c17d511277ad204640ad620653418db4.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Oceanborn",
+   "name": "一波 · 光影议会 · 追猎者",
+   "style": 0,
+   "expand": [],
+   "prod": [
+    36,
+    68,
+    213,
+    233
+   ],
+   "tech": [
+    [
+     145,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    46,
+    55
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 29,
+    "Adept": 0,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 244,
+   "focus": 1,
+   "side": 1,
+   "techid": 0,
+   "early": 4
+  },
+  {
+   "player": "Stats",
+   "archive": "esl.zip",
+   "file": "894751d8f58cd36f64343396b507e87f.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Oceanborn",
+   "name": "压制 · 光影议会 · 凤凰＋狂热者",
+   "style": 1,
+   "expand": [
+    145,
+    253,
+    384
+   ],
+   "prod": [
+    37,
+    68,
+    286,
+    287,
+    324,
+    325,
+    326,
+    334
+   ],
+   "tech": [
+    [
+     174,
+     "TwilightCouncil"
+    ],
+    [
+     271,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    46,
+    54,
+    269
+   ],
+   "units": {
+    "Zealot": 8,
+    "Stalker": 7,
+    "Adept": 0,
+    "Immortal": 1,
+    "Colossus": 0,
+    "Oracle": 1,
+    "Phoenix": 5
+   },
+   "mark": 366,
+   "focus": 6,
+   "side": 0,
+   "techid": 0,
+   "early": 2
+  },
+  {
+   "player": "Classic",
+   "archive": "iem-long.zip",
+   "file": "8494d1fefc5db1fa1898950ebca7d37c.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "运营 · 机械台 · 不朽者＋狂热者",
+   "style": 2,
+   "expand": [
+    151
+   ],
+   "prod": [
+    41,
+    222
+   ],
+   "tech": [
+    [
+     167,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    48,
+    72
+   ],
+   "units": {
+    "Zealot": 2,
+    "Stalker": 2,
+    "Adept": 0,
+    "Immortal": 3,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 359,
+   "focus": 3,
+   "side": 0,
+   "techid": 1,
+   "early": 3
+  },
+  {
+   "player": "MaNa",
+   "archive": "esl.zip",
+   "file": "6f2272a03b9517ef7ae77abe01fed389.SC2Replay",
+   "version": "5.0.13.92174",
+   "map": "[ESL] Alcyone",
+   "name": "一波 · 星门 · 使徒＋不朽者",
+   "style": 0,
+   "expand": [
+    183
+   ],
+   "prod": [
+    36,
+    71,
+    312,
+    313,
+    318,
+    346,
+    351
+   ],
+   "tech": [
+    [
+     121,
+     "Stargate"
+    ],
+    [
+     199,
+     "RoboticsFacility"
+    ],
+    [
+     255,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    65,
+    448
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 3,
+    "Adept": 19,
+    "Immortal": 2,
+    "Colossus": 0,
+    "Oracle": 1,
+    "Phoenix": 0
+   },
+   "mark": 331,
+   "focus": 2,
+   "side": 3,
+   "techid": 2,
+   "early": 4
+  },
+  {
+   "player": "sOs",
+   "archive": "iem-long.zip",
+   "file": "131a0df26e73d3a10b13b19e3e179e95.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Solaris",
+   "name": "一波 · 星门 · 凤凰＋追猎者",
+   "style": 0,
+   "expand": [
+    175,
+    331
+   ],
+   "prod": [
+    40,
+    68,
+    403,
+    404,
+    410,
+    422,
+    424,
+    426
+   ],
+   "tech": [
+    [
+     153,
+     "Stargate"
+    ],
+    [
+     270,
+     "RoboticsFacility"
+    ],
+    [
+     357,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    58,
+    326
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 7,
+    "Adept": 0,
+    "Immortal": 2,
+    "Colossus": 0,
+    "Oracle": 2,
+    "Phoenix": 4
+   },
+   "mark": 265,
+   "focus": 6,
+   "side": 1,
+   "techid": 2,
+   "early": 5
+  },
+  {
+   "player": "NightMare",
+   "archive": "iem-long.zip",
+   "file": "1e8123d46ad44a991556b367408c6fbd.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hard Lead",
+   "name": "压制 · 光影议会 · 追猎者＋使徒",
+   "style": 1,
+   "expand": [
+    92
+   ],
+   "prod": [
+    41,
+    119,
+    196,
+    333,
+    336,
+    434
+   ],
+   "tech": [
+    [
+     238,
+     "TwilightCouncil"
+    ],
+    [
+     415,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    51,
+    209,
+    268,
+    372
+   ],
+   "units": {
+    "Zealot": 2,
+    "Stalker": 22,
+    "Adept": 3,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 0
+   },
+   "mark": 265,
+   "focus": 1,
+   "side": 2,
+   "techid": 0,
+   "early": 3
+  },
+  {
+   "player": "sOs",
+   "archive": "iem-long.zip",
+   "file": "1d9cddbea9c9da0655befb36f6b9177b.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Radhuset Station",
+   "name": "运营 · 星门 · 凤凰＋不朽者",
+   "style": 2,
+   "expand": [
+    66,
+    284,
+    471
+   ],
+   "prod": [
+    75,
+    111,
+    358,
+    361,
+    385,
+    386,
+    387,
+    388
+   ],
+   "tech": [
+    [
+     163,
+     "Stargate"
+    ],
+    [
+     242,
+     "RoboticsFacility"
+    ],
+    [
+     338,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    83,
+    94,
+    273,
+    283,
+    419,
+    421
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 3,
+    "Adept": 0,
+    "Immortal": 2,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 4
+   },
+   "mark": 359,
+   "focus": 6,
+   "side": 3,
+   "techid": 2,
+   "early": 3
+  },
+  {
+   "player": "Firefly",
+   "archive": "iem-long.zip",
+   "file": "717314aeaa08c50cab95b24d0b9ecd74.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Alcyone",
+   "name": "一波 · 机械台 · 追猎者＋使徒",
+   "style": 0,
+   "expand": [
+    176
+   ],
+   "prod": [
+    35,
+    69
+   ],
+   "tech": [
+    [
+     122,
+     "RoboticsFacility"
+    ],
+    [
+     222,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    56
+   ],
+   "units": {
+    "Zealot": 0,
+    "Stalker": 10,
+    "Adept": 8,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 0,
+    "Phoenix": 2
+   },
+   "mark": 231,
+   "focus": 1,
+   "side": 2,
+   "techid": 1,
+   "early": 7
+  },
+  {
+   "player": "Classic",
+   "archive": "iem-long.zip",
+   "file": "26ed0f949a915b895ed229daf3c494c6.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Hecate",
+   "name": "一波 · 星门 · 追猎者＋先知",
+   "style": 0,
+   "expand": [
+    345
+   ],
+   "prod": [
+    36,
+    68,
+    192,
+    275
+   ],
+   "tech": [
+    [
+     126,
+     "Stargate"
+    ],
+    [
+     325,
+     "RoboticsFacility"
+    ],
+    [
+     471,
+     "TwilightCouncil"
+    ]
+   ],
+   "gas": [
+    47,
+    55
+   ],
+   "units": {
+    "Zealot": 3,
+    "Stalker": 11,
+    "Adept": 1,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 2,
+    "Phoenix": 0
+   },
+   "mark": 263,
+   "focus": 1,
+   "side": 5,
+   "techid": 2,
+   "early": 4
+  },
+  {
+   "player": "Stats",
+   "archive": "iem-long.zip",
+   "file": "3c6d7f2399d3c6db51bc3fa577537b8f.SC2Replay",
+   "version": "5.0.12.91115",
+   "map": "[ESL] Site Delta",
+   "name": "压制 · 星门 · 追猎者＋先知",
+   "style": 1,
+   "expand": [
+    153,
+    355
+   ],
+   "prod": [
+    39,
+    203,
+    252,
+    378,
+    411,
+    414,
+    462,
+    462
+   ],
+   "tech": [
+    [
+     123,
+     "Stargate"
+    ],
+    [
+     219,
+     "TwilightCouncil"
+    ],
+    [
+     432,
+     "RoboticsFacility"
+    ]
+   ],
+   "gas": [
+    47,
+    70,
+    381
+   ],
+   "units": {
+    "Zealot": 1,
+    "Stalker": 17,
+    "Adept": 1,
+    "Immortal": 0,
+    "Colossus": 0,
+    "Oracle": 2,
+    "Phoenix": 0
+   },
+   "mark": 274,
+   "focus": 1,
+   "side": 5,
+   "techid": 2,
+   "early": 4
+  }
+ ]
+}

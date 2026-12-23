@@ -1,0 +1,21 @@
+{
+  "name": "duel-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tests/simulation.mjs && node tests/paths.mjs && node tests/combat.mjs && node tests/macro.mjs && node tests/macro-parity.mjs && node tests/replay.mjs && node tests/advice.mjs && node tests/actions.mjs && npm run test:preview",
+    "browser": "node tools/build.mjs && node tests/offline.mjs",
+    "matrix": "node tools/build.mjs && node tools/run-grid.mjs",
+    "timing": "node tools/build.mjs && node tests/wallclock.mjs",
+    "test:preview": "node tests/sparring.mjs && node tests/seats.mjs && node tests/terrain.mjs && node tests/mines.mjs && node tests/expansion.mjs && node tests/art.mjs && node tests/detection.mjs && node tests/counters.mjs && node tests/link.mjs && node tests/stress.mjs",
+    "validate:maps": "node tools/build.mjs && python3 tools/verify-spar.py --run && node tools/check-spar.mjs dist/spar/final",
+    "validate:seats": "node tools/build.mjs && node tests/seat-swap.mjs",
+    "validate:control": "node tools/build.mjs && node tools/arena.mjs control 1 7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}
