@@ -781,7 +781,7 @@ export class Game {
             priority=gap+(v.building?18:0)+(gap>reach?32:0)
             if(this.strategic&&v.building){
               const armed=v.done&&(v.kind==='gun'||v.stage==='planet'||u.air&&['spore','turret'].includes(v.kind))
-              priority+=armed?-18:42
+              priority+=armed?-18:12
             }
             if(u.aggro===v.id)priority-=.35
             if(u.attacker===v.id&&u.retaliateUntil>t)priority-=2

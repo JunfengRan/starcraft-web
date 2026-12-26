@@ -2577,7 +2577,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     else {
       const eye = s.army.find((u) => u.kind === "overseer" && u.energy >= 50 && !u.guard);
       if (eye && !s.counter?.needs && cast(g2, s, [eye], "decoy", eye)) sent = g2.scout(s, side + idx, "changeling");
-      if (!sent && s.units.filter((u) => u.scout).length < 2) {
+      if (!sent && (early || s.army.filter((u) => D[u.kind].atk && u.kind !== "queen").length > 1) && s.units.filter((u) => u.scout).length < 2) {
         const types = { T: ["reaper", "buggy", "rifle"], P: ["adept", "ray", "blade", "observer"], Z: ["mite", "shell"] }[s.race];
         for (const k of types) if (g2.scout(s, side + idx, k)) {
           sent = true;
@@ -10805,7 +10805,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
               priority = gap2 + (v.building ? 18 : 0) + (gap2 > reach ? 32 : 0);
               if (this.strategic && v.building) {
                 const armed2 = v.done && (v.kind === "gun" || v.stage === "planet" || u.air && ["spore", "turret"].includes(v.kind));
-                priority += armed2 ? -18 : 42;
+                priority += armed2 ? -18 : 12;
               }
               if (u.aggro === v.id) priority -= 0.35;
               if (u.attacker === v.id && u.retaliateUntil > t) priority -= 2;

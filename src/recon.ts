@@ -24,7 +24,7 @@ export function recon(g,s){
  else{
    const eye=s.army.find(u=>u.kind==='overseer'&&u.energy>=50&&!u.guard)
    if(eye&&!s.counter?.needs&&cast(g,s,[eye],'decoy',eye))sent=g.scout(s,side+idx,'changeling')
-   if(!sent&&s.units.filter(u=>u.scout).length<2){
+   if(!sent&&(early||s.army.filter(u=>D[u.kind].atk&&u.kind!=='queen').length>1)&&s.units.filter(u=>u.scout).length<2){
      const types={T:['reaper','buggy','rifle'],P:['adept','ray','blade','observer'],Z:['mite','shell']}[s.race]
      for(const k of types)if(g.scout(s,side+idx,k)){sent=true;break}
    }
