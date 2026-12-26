@@ -46,7 +46,7 @@ export function assess(g,s){
    const detector=s.army.find(o=>['observer','overseer','raven'].includes(o.kind))
    if(detector&&dist(detector,target)>7)g.assign([detector],'move',target)
  }
- if(air&&sky.length&&s.bases.some(b=>dist(b,target)<38)){
+ if(!g.fieldRules&&air&&sky.length&&s.bases.some(b=>dist(b,target)<38)){
    g.assign(s.army.filter(u=>D[u.kind]?.aa&&dist(u,target)>8),'attack',target)
  }
  if(s.race==='T'){
@@ -119,7 +119,7 @@ export function recover(g,s){
    for(const b of s.bases){
      queens.sort((a,c)=>dist(a,b)-dist(c,b))
      const q=queens.shift()
-     if(q&&dist(q,b)>8)g.assign([q],'attack',b)
+     if(q&&!q.guard&&dist(q,b)>8)g.assign([q],'attack',b)
    }
    if(!attacking&&s.workers>=18&&s.total.filter(u=>u.kind==='queen').length+s.active('queen').length<s.bases.length)
      buy('queen')

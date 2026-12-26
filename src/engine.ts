@@ -1,3 +1,4 @@
+import {defend} from './defense'
 import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
 import {strategyFor,assess,recover} from './adaptation'
 import {assist} from './assist'
@@ -449,7 +450,7 @@ export class Game {
               ? '抢攻'
               : ''
         if (danger) a.lastThreat = t
-        if (danger && army.length) {
+        if (!this.fieldRules && danger && army.length) {
           const patrol = army
             .filter((u) => !u.dest || near(u, a.home, 55))
             .sort((x, y) => dist(x, danger) - dist(y, danger))
@@ -463,7 +464,11 @@ export class Game {
     }
     if(a.counter?.air)a.response='防空'
     else if(a.counter?.needs)a.response='反隐'
-    if(a.defendUntil>t&&(this.opt.map==null||danger||army.length<18)){
+    if(this.fieldRules){
+      defend(this,a,contacts)
+      army=army.filter(u=>!u.guard)
+    }
+    if(!this.fieldRules&&a.defendUntil>t&&(this.opt.map==null||danger||army.length<18)){
       a.response='暴兵防守'
       const threat=contacts.find(o=>a.bases.some(b=>near(b,o,32)))
       const target=threat||a.home
@@ -471,7 +476,8 @@ export class Game {
       if(recall.length)this.assign(recall,'attack',target)
       return
     }
-    if(a.response==='暴兵防守')a.response=''
+    if(this.fieldRules&&a.defendUntil>t&&army.length<18)a.response='暴兵防守'
+    else if(a.response==='暴兵防守')a.response=''
     // Cover the natural until the ranged force can cross contested lanes
     // together. Committed rushes still get their planned opening attack.
     const regroup=this.me.race==='P'
@@ -491,7 +497,7 @@ export class Game {
     if (
       t < time ||
       t - this.lastWave < interval ||
-      (danger && t - this.lastWave < 100) ||
+      (!this.fieldRules && danger && t - this.lastWave < 100) ||
       (ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
     )
       return
@@ -905,7 +911,7 @@ export class Game {
       if (!army.length || !target.length || r() > clamp(a.mmr / 5600, 0.18, 1)) continue
       const local = target.filter((o) => !o.building && o.kind!=='worker')
       if (sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
-        this.assign(army, 'back', a.home)
+        this.assign(army.filter(u=>!u.guard), 'back', a.home)
       else {
         for (const u of army) {
           const enemy = target.find((x) => !x.air || D[u.kind].aa)

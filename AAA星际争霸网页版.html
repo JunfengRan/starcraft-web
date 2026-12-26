@@ -2429,6 +2429,71 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
   };
 
+  // src/defense.ts
+  var power = (u) => Math.max(25, value(u.kind)) * clamp(u.hp / u.max, 0.35, 1);
+  var covers = (d, air) => d?.atk && (air ? d.aa : !d.onlyAir);
+  function defend(g2, s, contacts) {
+    const t = g2.time;
+    const threats = [];
+    for (const o of contacts) {
+      if (o.mining || ["cap", "observer", "overseer"].includes(o.kind)) continue;
+      if (!s.buildings.some((b) => !b.air && dist(b, o) < (b.kind === "base" ? 26 : 17))) continue;
+      let zone2 = threats.find((z) => dist(o, z.target) < 13 && !!o.air === z.air);
+      if (!zone2) {
+        zone2 = { target: o, air: !!o.air, need: 0, covered: 0, team: [] };
+        threats.push(zone2);
+      }
+      zone2.need += ["lift", "prism", "worker"].includes(o.kind) ? 40 : power(o);
+    }
+    const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length);
+    const reserved = /* @__PURE__ */ new Set();
+    if (threats.length) {
+      const pool = army.map((u) => ({ u, d: weapon(s, u) })).filter(({ d }) => d?.atk);
+      const total = pool.reduce((a, { u }) => a + power(u), 0);
+      const demand = threats.reduce((a, z) => a + z.need, 0);
+      const crisis = demand >= total * 0.75 || s.bases.some((b) => b.hp < b.max * 0.33 && b.damageAt > t - 4);
+      let budget = crisis ? Infinity : Math.max(2, Math.ceil(pool.length * clamp(demand / total * 1.35, 0.2, 0.7)));
+      for (const z of threats) {
+        z.need = z.need * 1.18 + 20;
+        for (const b of s.buildings) {
+          const d = weapon(s, b);
+          if (covers(d, z.air) && dist(b, z.target) <= d.range + b.r) z.covered += 90;
+        }
+        z.candidates = pool.filter(({ u, d }) => covers(d, z.air) && (!u.mode || dist(u, z.target) <= d.range + 1)).map(({ u, d }) => {
+          const range = dist(u, z.target);
+          const active = u.dest && ["attack", "kite", "push", "raid", "flank"].includes(u.order);
+          const committed = active && !u.guard && range > 24;
+          const returning = u.guard && dist(z.target, u.guard) < 14;
+          const score = range / Math.max(1, d.speed || 0) + (committed ? 12 : 0) - (returning ? 3 : 0);
+          return { u, score };
+        }).sort((a, b) => a.score - b.score);
+      }
+      while (budget > 0) {
+        const z = threats.filter((v) => v.covered < v.need && v.candidates.length).sort((a, b) => a.covered / a.need - b.covered / b.need || b.need - a.need)[0];
+        if (!z) break;
+        const { u } = z.candidates.shift();
+        if (reserved.has(u)) continue;
+        reserved.add(u);
+        budget--;
+        z.covered += power(u);
+        if (!u.guard) u.guard = { order: u.order, dest: u.dest, lane: u.lane };
+        Object.assign(u.guard, { x: z.target.x, y: z.target.y, until: t + 4 });
+        if (!u.mode && (!u.dest || dist(u.dest, z.target) > 4)) z.team.push(u);
+      }
+      for (const z of threats) if (z.team.length) {
+        g2.assign(z.team, "attack", z.target);
+        g2.record("reinforce", s.id, z.team.length, pool.length, z.target.x, z.target.y, crisis);
+      }
+    }
+    for (const u of army) {
+      if (!u.guard || reserved.has(u)) continue;
+      const { order, dest, lane: lane2, until } = u.guard;
+      if (until > t && !threats.length) continue;
+      delete u.guard;
+      if (!u.mode) g2.assign([u], dest ? order : "hold", dest, lane2 >= 0 && s.direction < 0 ? 2 - lane2 : lane2);
+    }
+  }
+
   // src/terrain.ts
   var maps = ["暮光高地", "双翼荒原", "碎星峡谷"];
   var positions = [
@@ -3170,7 +3235,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       const detector = s.army.find((o) => ["observer", "overseer", "raven"].includes(o.kind));
       if (detector && dist(detector, target) > 7) g2.assign([detector], "move", target);
     }
-    if (air && sky.length && s.bases.some((b) => dist(b, target) < 38)) {
+    if (!g2.fieldRules && air && sky.length && s.bases.some((b) => dist(b, target) < 38)) {
       g2.assign(s.army.filter((u) => D[u.kind]?.aa && dist(u, target) > 8), "attack", target);
     }
     if (s.race === "T") {
@@ -3220,7 +3285,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       for (const b of s.bases) {
         queens.sort((a, c) => dist(a, b) - dist(c, b));
         const q = queens.shift();
-        if (q && dist(q, b) > 8) g2.assign([q], "attack", b);
+        if (q && !q.guard && dist(q, b) > 8) g2.assign([q], "attack", b);
       }
       if (!attacking && s.workers >= 18 && s.total.filter((u) => u.kind === "queen").length + s.active("queen").length < s.bases.length)
         buy("queen");
@@ -8498,9 +8563,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       const goal = this.destination;
       const pylons = this.buildings.filter((b) => b.kind === "cap" && b.done && !b.dead);
       const prisms = this.units.filter((u) => u.kind === "prism" && u.mode && !u.dead && !u.cargo);
-      const power = [...pylons, ...prisms].sort((a, b) => dist(a, goal) - dist(b, goal));
-      const direct = power.find((p) => dist(p, goal) <= (p.building ? 11 : 7));
-      const source = direct || power.find((p) => p.building) || power[0];
+      const power2 = [...pylons, ...prisms].sort((a, b) => dist(a, goal) - dist(b, goal));
+      const direct = power2.find((p) => dist(p, goal) <= (p.building ? 11 : 7));
+      const source = direct || power2.find((p) => p.building) || power2[0];
       if (!source) return null;
       const center = direct ? goal : source;
       for (let i = 0; i < 100; i++) {
@@ -9693,7 +9758,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         if (r() < clamp(a.mmr / 5e3, 0.35, 1)) {
           a.response = danger ? "守矿" : seen.some((o) => ["shrine", "dark", "banshee", "lurker", "lurkerDen"].includes(o.kind)) ? "反隐" : seen.some((x) => x.air && t - x.at < 90 || ["sky", "vs"].includes(x.kind)) ? "防空" : seen.filter((x) => x.kind === "base").length >= 3 ? "抢攻" : "";
           if (danger) a.lastThreat = t;
-          if (danger && army.length) {
+          if (!this.fieldRules && danger && army.length) {
             const patrol = army.filter((u) => !u.dest || near(u, a.home, 55)).sort((x, y) => dist(x, danger) - dist(y, danger));
             this.assign(patrol.slice(0, contacts.length + 4), "attack", danger);
           }
@@ -9705,7 +9770,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       if (a.counter?.air) a.response = "防空";
       else if (a.counter?.needs) a.response = "反隐";
-      if (a.defendUntil > t && (this.opt.map == null || danger || army.length < 18)) {
+      if (this.fieldRules) {
+        defend(this, a, contacts);
+        army = army.filter((u) => !u.guard);
+      }
+      if (!this.fieldRules && a.defendUntil > t && (this.opt.map == null || danger || army.length < 18)) {
         a.response = "暴兵防守";
         const threat = contacts.find((o) => a.bases.some((b) => near(b, o, 32)));
         const target = threat || a.home;
@@ -9713,7 +9782,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         if (recall.length) this.assign(recall, "attack", target);
         return;
       }
-      if (a.response === "暴兵防守") a.response = "";
+      if (this.fieldRules && a.defendUntil > t && army.length < 18) a.response = "暴兵防守";
+      else if (a.response === "暴兵防守") a.response = "";
       const regroup = this.me.race === "P";
       const guard = a.consolidate && this.wave > 0 && a.pop < (regroup ? 140 : 110) && t < (regroup ? 565 : 490);
       if (guard || this.modern && a.race === "Z" && this.me.race === "P" && this.opt.map !== 2 && t < 520 && a.pop < 110 && this.wave <= 1 && (a.style !== 0 || this.opt.map === 1 && this.wave === 1)) {
@@ -9727,7 +9797,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         (x) => !["attack", "raid", "flank"].includes(x.order) || !x.dest || t - this.lastWave > 110
       );
       let interval = army.length > 38 && t > 550 ? 26 : [39, 48, 62, 75][plan.style];
-      if (t < time || t - this.lastWave < interval || danger && t - this.lastWave < 100 || ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
+      if (t < time || t - this.lastWave < interval || !this.fieldRules && danger && t - this.lastWave < 100 || ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
         return;
       if (!ready.length) return;
       this.record("wave", a.id, this.wave + 1, a.response);
@@ -10178,7 +10248,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         if (!army.length || !target.length || r() > clamp(a.mmr / 5600, 0.18, 1)) continue;
         const local = target.filter((o) => !o.building && o.kind !== "worker");
         if (sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
-          this.assign(army, "back", a.home);
+          this.assign(army.filter((u) => !u.guard), "back", a.home);
         else {
           for (const u of army) {
             const enemy3 = target.find((x) => !x.air || D[u.kind].aa);
