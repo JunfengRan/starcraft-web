@@ -8,3 +8,33 @@ for(const [enemy,kinds] of [['T',['tank','mine','raven','lift','reaper']],['P',[
  for(const k of kinds)assert(paid.includes(k),enemy+' did not pay for '+k)
 }
 console.log('All three tech transitions paid from normal build queues')
+{
+ const g=make('T','T'),a=g.ai
+ const put=(s,k,x)=>Object.assign(s.spawn(k),{x,y:58})
+ const target=put(g.me,'tank',68)
+ const tank=put(a,'tank',81),second=put(a,'tank',86)
+ g.look()
+ assert(!a.visible.has(target.id))
+ put(a,'jet',77)
+ const lib=put(a,'liberator',76)
+ const raven=put(a,'raven',75);raven.energy=100;a.levels.matrix=1
+ g.look();g.tacticalAI()
+ assert(a.visible.has(target.id)&&tank.mode&&tank.target===target.id)
+ assert(second.order==='move'&&!second.mode)
+ assert(lib.mode&&lib.target===target.id)
+ assert(target.stun>0)
+ g.act(a,[target],[])
+ assert(g.missiles.some(m=>m.sourceId===tank.id&&m.target===target.id))
+ assert(target.hp<target.max)
+}
+{
+ const g=make('T','P')
+ const u=Object.assign(g.ai.spawn('templar'),{x:75,y:58,energy:100})
+ g.ai.levels.storm=1
+ for(let i=0;i<4;i++)Object.assign(g.me.spawn('rifle'),{x:70+i*.3,y:58})
+ g.look()
+ // The caster is protected by a nearby front line.
+ for(let i=0;i<5;i++)Object.assign(g.ai.spawn('ray'),{x:75,y:58})
+ g.tacticalAI()
+ assert(g.zones.some(z=>z.type==='storm'))
+}

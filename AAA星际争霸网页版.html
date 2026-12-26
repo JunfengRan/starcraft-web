@@ -2610,6 +2610,97 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     return true;
   }
 
+  // src/front.ts
+  function opportunity(g2, s, army, seen) {
+    const targets = seen.filter((o) => g2.time - o.at < 25);
+    const force = army.filter((u) => D[u.kind].atk && !u.guard && !u.patrol && !u.withdraw);
+    if (force.length < 3) return null;
+    const worth = (units2) => units2.reduce((v, u) => v + value(u.kind), 0);
+    const bases = targets.filter((o) => o.kind === "base" || o.mining);
+    const guards = (p) => targets.filter((v) => !v.mining && !v.building && D[v.kind].atk && dist(v, p) < 22);
+    const soft = bases.sort((a, b) => worth(guards(a)) - worth(guards(b)))[0];
+    const local = soft && guards(soft);
+    const window2 = soft && worth(force) > 1.5 * worth(local) + 250;
+    const committed = s.style <= 1 && !g2.wave && g2.time >= Math.max(105, s.route.mark - 30);
+    if (!committed && !window2) return null;
+    return { point: soft || g2.targetSite(1), reason: committed ? "timing" : "exposed" };
+  }
+  function support(g2, s, foes) {
+    const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length && !u.guard && !(u.withdraw > g2.time));
+    const infantry = army.filter((u) => ["rifle", "armor", "ghost", "reaper"].includes(u.kind));
+    const ships = army.filter((u) => u.kind === "lift");
+    const line2 = infantry.sort((a, b) => a.hp / a.max - b.hp / b.max || s.direction * (b.x - a.x));
+    for (const [i, u] of ships.entries()) {
+      if (!line2.length) break;
+      const patient = line2[i % line2.length];
+      if (dist(u, patient) > 5) g2.assign([u], "move", { x: patient.x - 2 * s.direction, y: patient.y });
+      else if (u.dest) g2.assign([u], "hold", null);
+    }
+    if (g2.me.race !== "T") return;
+    const tanks = army.filter((u) => u.kind === "tank");
+    const handled = /* @__PURE__ */ new Set();
+    for (const lead of tanks) {
+      if (handled.has(lead.id)) continue;
+      const group = tanks.filter((u) => dist(u, lead) < 14);
+      group.forEach((u) => handled.add(u.id));
+      const sky = army.filter((u) => u.air && dist(u, lead) < 26);
+      const vikings = sky.filter((u) => u.kind === "jet" && !u.mode);
+      const hostile = foes.filter((v) => v.air && D[v.kind].aa && dist(v, lead) < 24);
+      const control = vikings.length > hostile.length;
+      const enemy3 = foes.filter((v) => v.kind === "tank" && dist(v, lead) < 27).sort((a, b) => dist(a, lead) - dist(b, lead))[0];
+      const mark = enemy3 || g2.known(s).find((v) => v.kind === "tank" && g2.time - v.at < 16 && dist(v, lead) < 26);
+      const aim = mark || lead.dest;
+      if (!aim) continue;
+      if (control) {
+        const step2 = Math.min(1, 7 / Math.max(1, dist(lead, aim)));
+        const post = { x: lead.x + (aim.x - lead.x) * step2, y: lead.y + (aim.y - lead.y) * step2 };
+        for (const u of vikings) if (dist(u, post) > 3) g2.assign([u], "attack", post);
+      } else if (mark && !enemy3 && dist(lead, mark) < 16 && !s.visible.has(mark.id)) scan(s, mark, "vision");
+      if (!mark) continue;
+      if (control && enemy3) {
+        for (const u of sky) {
+          if (u.kind === "raven" && s.levels.matrix) {
+            if (dist(u, enemy3) > 9) g2.assign([u], "move", enemy3);
+            else if (!(enemy3.stunnedUntil > g2.time)) cast(g2, s, [u], "jam", enemy3);
+          }
+          if (!["liberator", "banshee"].includes(u.kind)) continue;
+          if (u.kind === "liberator" && !u.mode && dist(u, enemy3) <= 10) cast(g2, s, [u], "zone", u);
+          if (!u.mode) g2.assign([u], "attack", enemy3);
+          u.target = enemy3.id;
+          u.fireMission = g2.time + 1.6;
+        }
+      }
+      const front = group.sort((a, b) => dist(a, mark) - dist(b, mark));
+      let walking = false;
+      for (const [i, u] of front.entries()) {
+        const range = dist(u, mark);
+        if (enemy3 && range <= 14.9) {
+          if (!u.mode) cast(g2, s, [u], "siege", u);
+          u.target = enemy3.id;
+          u.fireMission = g2.time + 1.6;
+          if (range > 10) g2.record("spot", s.id, u.id, enemy3.id, control);
+        } else if (control && !walking && range > 14.9 && (!u.mode || i > 0 || group.length === 1)) {
+          if (u.mode && !cast(g2, s, [u], "siege", u)) continue;
+          const f = Math.min(4, range - 13) / range;
+          const dest = { x: u.x + (mark.x - u.x) * f, y: u.y + (mark.y - u.y) * f };
+          g2.assign([u], "move", dist(u, dest) < 2.5 || g2.blocked(dest.x, dest.y) ? mark : dest);
+          u.fireMission = g2.time + 1.6;
+          walking = true;
+          g2.record("advanceTank", s.id, u.id);
+        } else if (!u.mode && range < 22 && group.length > 1) cast(g2, s, [u], "siege", u);
+      }
+    }
+  }
+  function areaCast(g2, s, u, targets) {
+    const key2 = { templar: "storm", infestor: "fungal", ravager: "bile" }[u.kind];
+    if (!key2) return;
+    const limit = key2 === "bile" ? 9 : key2 === "storm" ? 9 : 10;
+    const options = targets.filter((o) => !o.building && dist(o, u) <= limit && !g2.zones.some((z) => z.type === key2 && dist(o, z) < 2.8));
+    const score = (p) => targets.reduce((a, v) => a + (!v.building && dist(v, p) < 2 ? v.mining ? 0.5 : 1 : 0), 0);
+    const best = options.sort((a, b) => score(b) - score(a))[0];
+    if (best && (score(best) >= 2 || u.hp < u.max * 0.6 || best.kind === "tank")) cast(g2, s, [u], key2, best);
+  }
+
   // src/terrain.ts
   var maps = ["暮光高地", "双翼荒原", "碎星峡谷"];
   var positions = [
@@ -3781,6 +3872,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const rush = s.style <= 1 && !g2.wave && t < Math.min(245, s.route.mark + 22);
     const seats = s.bases.length;
     if (t % 4 === 0 && !danger && s.workers + s.active("worker").length < Math.min(72, seats * 20) && s.cap > s.pop + 2 && s.active("worker").length < seats) order("worker");
+    if (z && seats >= 3 && !danger && s.workers + s.active("worker").length < 50 && s.cap - s.pop >= 3 && s.active("worker").length < seats && s.workers >= 30) order("worker");
     const targets = [];
     const add2 = (k, goal = 1) => targets.push([k, goal]);
     if (t > 105 && count("gas") < Math.min(seats * 2, t < 185 ? 2 : t < 255 ? 3 : 6)) add2("gas", Math.min(6, seats * 2));
@@ -10156,7 +10248,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         const scanned = (o) => scans.some((z) => near(z, o, z.r)) || !this.opt.classic && o.revealedUntil > this.time;
         const vision = [];
         for (const b of ours) {
-          const d = b.mode && (b.kind === "observer" || b.kind === "overseer") ? 15 : b.scout ? 17 : b.kind === "base" ? 18 : b.building ? 11 : 13;
+          const d = this.strategic && b.kind === "tank" ? 10 : b.mode && (b.kind === "observer" || b.kind === "overseer") ? 15 : b.scout ? 17 : b.kind === "base" ? 18 : b.building ? 11 : 13;
           const observer = { x: b.x, y: b.y, d, air: b.air };
           for (let y = Math.floor((b.y - d) / 24); y <= Math.floor((b.y + d) / 24); y++)
             for (let x = Math.floor((b.x - d) / 24); x <= Math.floor((b.x + d) / 24); x++)
@@ -10211,6 +10303,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             scout: o.scout,
             mining: o.mining,
             at: this.time,
+            ...this.strategic ? { shield: o.shield, stunnedUntil: o.stun } : {},
             hp: o.hp,
             max: o.max
           });
@@ -10527,7 +10620,13 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       );
       let interval = army.length > 38 && t > 550 ? 26 : [39, 48, 62, 75][plan.style];
       if (this.ops) interval = Math.min(interval, army.length >= 15 ? 28 : 42);
-      if (t < time || t - this.lastWave < interval || !this.fieldRules && danger && t - this.lastWave < 100 || ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
+      const opening = this.strategic && opportunity(this, a, army, seen);
+      if (opening) {
+        time = Math.min(time, t);
+        interval = Math.min(interval, 17);
+        ready = army.filter((u) => !u.mode && (!u.dest || near(u, a.home, 30) || u.order === "hold"));
+      }
+      if (t < time || t - this.lastWave < interval || !this.fieldRules && danger && t - this.lastWave < 100 || !opening && ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
         return;
       if (!ready.length) return;
       this.record("wave", a.id, this.wave + 1, a.response);
@@ -10536,6 +10635,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       this.firstWave ||= t;
       let bases = seen.filter((b) => b.kind === "base"), targets = bases.length ? bases : seen.filter((b) => b.building && b.kind !== "tumor");
       let goal = targets.length ? targets[Math.floor(r() * targets.length)] : this.targetSite(this.wave <= 2 ? 0 : (this.wave - 1) % 7);
+      if (opening) {
+        goal = opening.point;
+        this.record("initiative", a.id, opening.reason, goal.x, goal.y);
+      }
       const count = slots(a.mmr);
       if (!targets.length && ready.length > 26 && t > 510) {
         for (let j = 0; j < 7; j++)
@@ -10546,9 +10649,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           );
         return;
       }
-      let lift = ready.find((u) => u.kind === "lift");
+      let lift = ready.find((u) => u.kind === "lift" && (!this.strategic || army.filter((v) => v.kind === "lift").length >= 2));
       if (count >= 2 && lift && ready.length >= 8) {
-        const cargo = ready.filter((u) => !u.air && near(u, lift, 40)).slice(0, 4);
+        const cargo = ready.filter((u) => !u.air && (!this.strategic || ["rifle", "armor", "mine"].includes(u.kind) && !u.mode) && near(u, lift, 40)).slice(0, 4);
         if (cargo.length) {
           cargo.forEach((u) => u.cargo = lift.id);
           lift.carry = cargo;
@@ -10985,12 +11088,14 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       this.nextAI = this.step + 15 + Math.floor(clamp(6e3 - a.mmr, 0, 6e3) / 220);
       const foes = this.view(a).filter((o) => !o.scout || this.strategic && o.kind !== "worker");
       for (const u of a.army) {
+        if (this.strategic && u.mode && u.kind === "liberator" && !foes.some((v) => !v.air && near(v, u, 11))) cast(this, a, [u], "zone", u);
         if (!u.mode || !["tank", "mine", "lurker"].includes(u.kind)) continue;
         if (!foes.some((v) => near(v, u, 15)) && u.dest) {
           const { dest, order } = u;
           if (cast(this, a, [u], u.kind === "tank" ? "siege" : u.kind === "mine" ? "mine" : "burrow", u)) this.assign([u], order, dest);
         }
       }
+      if (this.strategic && a.race === "T") support(this, a, foes);
       const conflicts = [];
       for (let v of foes) if (a.army.some((u) => near(u, v, 14)) && !conflicts.some((f) => near(f, v, 17))) conflicts.push(v);
       for (const f of conflicts.sort((x, y) => dist(x, a.home) - dist(y, a.home)).slice(0, slots(a.mmr))) {
@@ -11003,6 +11108,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           this.assign(army.filter((u) => !u.guard && (!this.ops || u.kind !== "queen")), "back", a.home);
         else {
           for (const u of army) {
+            if (this.strategic && u.fireMission > this.time) continue;
+            if (this.strategic) areaCast(this, a, u, target);
             const enemy3 = target.find((x) => !x.air || D[u.kind].aa);
             if (!enemy3 || this.ops && u.kind === "queen" && u.order === "move" && !u.expedition) continue;
             if (u.kind === "ray" && u.hp < u.max * 0.5) cast(this, a, [u], "blink", { x: u.x - 4 * (this.modern ? a.direction : -1), y: u.y + 3 * (this.modern ? a.direction : -1) });
@@ -11014,8 +11121,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
               const wounded = army.find((v) => v.max - v.hp >= 50 && near(v, u, 7));
               if (wounded) cast(this, a, [u], "heal", wounded);
             }
-            if (u.kind === "infestor") cast(this, a, [u], "fungal", enemy3);
-            if (u.kind === "templar") cast(this, a, [u], "storm", enemy3);
+            if (!this.strategic && u.kind === "infestor") cast(this, a, [u], "fungal", enemy3);
+            if (!this.strategic && u.kind === "templar") cast(this, a, [u], "storm", enemy3);
             if (u.kind === "banshee") cast(this, a, [u], "cloak", u);
             if (u.kind === "oracle") cast(this, a, [u], "trap", u);
             u.order = D[u.kind].range > 4 && local.length ? "kite" : u.order === "raid" ? "raid" : "push";
@@ -11961,7 +12068,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         c.save();
         c.beginPath();
         for (let u of yours) {
-          let r = u.scout ? 17 : u.kind === "base" ? 18 : u.building ? 11 : 13;
+          let r = g2.strategic && u.kind === "tank" ? 10 : u.scout ? 17 : u.kind === "base" ? 18 : u.building ? 11 : 13;
           const p = project2(u);
           c.moveTo(p.x + r, p.y);
           c.ellipse(p.x, p.y, r, r * plane, 0, 0, TAU);

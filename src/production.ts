@@ -20,6 +20,9 @@ export function production(g,s){
  const rush=s.style<=1&&!g.wave&&t<Math.min(245,s.route.mark+22)
  const seats=s.bases.length
  if(t%4===0&&!danger&&s.workers+s.active('worker').length<Math.min(72,seats*20)&&s.cap>s.pop+2&&s.active('worker').length<seats)order('worker')
+ // Refill fresh hatcheries before committing the next larva to tech.
+ if(z&&seats>=3&&!danger&&s.workers+s.active('worker').length<50&&s.cap-s.pop>=3&&
+    s.active('worker').length<seats&&s.workers>=30)order('worker')
  const targets:Array<[string,number]>=[]
  const add=(k,goal=1)=>targets.push([k,goal])
  if(t>105&&count('gas')<Math.min(seats*2,t<185?2:t<255?3:6))add('gas',Math.min(6,seats*2))

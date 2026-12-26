@@ -1,3 +1,4 @@
+import {support,opportunity,areaCast} from './front'
 import {recon,skirmish} from './recon'
 import {production} from './production'
 import {splash} from './splash'
@@ -216,7 +217,7 @@ export class Game {
       // exact circle and elevation tests still decide every positive hit.
       const vision:any[][]=[]
       for(const b of ours){
-        const d=b.mode&&(b.kind==='observer'||b.kind==='overseer')?15:b.scout?17:b.kind==='base'?18:b.building?11:13
+        const d=this.strategic&&b.kind==='tank'?10:b.mode&&(b.kind==='observer'||b.kind==='overseer')?15:b.scout?17:b.kind==='base'?18:b.building?11:13
         const observer={x:b.x,y:b.y,d,air:b.air}
         for(let y=Math.floor((b.y-d)/24);y<=Math.floor((b.y+d)/24);y++)
           for(let x=Math.floor((b.x-d)/24);x<=Math.floor((b.x+d)/24);x++)
@@ -265,6 +266,7 @@ export class Game {
           site: o.site,
           scout: o.scout,mining:o.mining,
           at: this.time,
+          ...(this.strategic?{shield:o.shield,stunnedUntil:o.stun}:{}),
           hp: o.hp,
           max: o.max,
         })
@@ -533,11 +535,16 @@ export class Game {
     )
     let interval = army.length > 38 && t > 550 ? 26 : [39, 48, 62, 75][plan.style]
     if(this.ops)interval=Math.min(interval,army.length>=15?28:42)
+    const opening=this.strategic&&opportunity(this,a,army,seen)
+    if(opening){
+      time=Math.min(time,t);interval=Math.min(interval,17)
+      ready=army.filter(u=>!u.mode&&(!u.dest||near(u,a.home,30)||u.order==='hold'))
+    }
     if (
       t < time ||
       t - this.lastWave < interval ||
       (!this.fieldRules && danger && t - this.lastWave < 100) ||
-      (ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
+      (!opening&&ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
     )
       return
     if (!ready.length) return
@@ -549,6 +556,10 @@ export class Game {
     let goal = targets.length
       ? targets[Math.floor(r() * targets.length)]
       : this.targetSite(this.wave <= 2 ? 0 : (this.wave - 1) % 7)
+    if(opening){
+      goal=opening.point
+      this.record('initiative',a.id,opening.reason,goal.x,goal.y)
+    }
     const count = slots(a.mmr)
     // A late-game search party walks the enemy mining sites in order under fog.
     if (!targets.length && ready.length > 26 && t > 510) {
@@ -560,9 +571,9 @@ export class Game {
         )
       return
     }
-    let lift = ready.find((u) => u.kind === 'lift')
+    let lift = ready.find((u) => u.kind === 'lift'&&(!this.strategic||army.filter(v=>v.kind==='lift').length>=2))
     if (count >= 2 && lift && ready.length >= 8) {
-      const cargo = ready.filter((u) => !u.air && near(u, lift, 40)).slice(0, 4)
+      const cargo = ready.filter((u) => !u.air && (!this.strategic||['rifle','armor','mine'].includes(u.kind)&&!u.mode)&&near(u, lift, 40)).slice(0, 4)
       if (cargo.length) {
         cargo.forEach((u) => (u.cargo = lift.id))
         lift.carry = cargo
@@ -951,12 +962,14 @@ export class Game {
     this.nextAI = this.step + 15 + Math.floor(clamp(6000 - a.mmr, 0, 6000) / 220)
     const foes = this.view(a).filter((o) => !o.scout||this.strategic&&o.kind!=='worker')
     for(const u of a.army){
+      if(this.strategic&&u.mode&&u.kind==='liberator'&&!foes.some(v=>!v.air&&near(v,u,11)))cast(this,a,[u],'zone',u)
       if(!u.mode||!['tank','mine','lurker'].includes(u.kind))continue
       if(!foes.some(v=>near(v,u,15))&&u.dest){
         const {dest,order}=u
         if(cast(this,a,[u],u.kind==='tank'?'siege':u.kind==='mine'?'mine':'burrow',u))this.assign([u],order,dest)
       }
     }
+    if(this.strategic&&a.race==='T')support(this,a,foes)
     const conflicts=[]
     for(let v of foes)if(a.army.some(u=>near(u,v,14))&&!conflicts.some(f=>near(f,v,17)))conflicts.push(v)
     for (const f of conflicts
@@ -973,6 +986,8 @@ export class Game {
         this.assign(army.filter(u=>!u.guard&&(!this.ops||u.kind!=='queen')), 'back', a.home)
       else {
         for (const u of army) {
+          if(this.strategic&&u.fireMission>this.time)continue
+          if(this.strategic)areaCast(this,a,u,target)
           const enemy = target.find((x) => !x.air || D[u.kind].aa)
           if (!enemy||this.ops&&u.kind==='queen'&&u.order==='move'&&!u.expedition) continue
           if (u.kind==='ray'&&u.hp<u.max*.5)cast(this,a,[u],'blink',{x:u.x-4*(this.modern?a.direction:-1),y:u.y+3*(this.modern?a.direction:-1)})
@@ -984,8 +999,8 @@ export class Game {
             const wounded=army.find(v=>v.max-v.hp>=50&&near(v,u,7))
             if(wounded)cast(this,a,[u],'heal',wounded)
           }
-          if(u.kind==='infestor')cast(this,a,[u],'fungal',enemy)
-          if(u.kind==='templar')cast(this,a,[u],'storm',enemy)
+          if(!this.strategic&&u.kind==='infestor')cast(this,a,[u],'fungal',enemy)
+          if(!this.strategic&&u.kind==='templar')cast(this,a,[u],'storm',enemy)
           if(u.kind==='banshee')cast(this,a,[u],'cloak',u)
           if (u.kind==='oracle')cast(this,a,[u],'trap',u)
           u.order = D[u.kind].range > 4 && local.length ? 'kite' : u.order === 'raid' ? 'raid' : 'push'

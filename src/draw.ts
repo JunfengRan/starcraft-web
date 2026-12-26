@@ -450,7 +450,7 @@ export class MapView {
       c.save()
       c.beginPath()
       for (let u of yours) {
-        let r = u.scout ? 17 : u.kind === 'base' ? 18 : u.building ? 11 : 13
+        let r = g.strategic&&u.kind==='tank'?10:u.scout ? 17 : u.kind === 'base' ? 18 : u.building ? 11 : 13
         const p=project(u)
         c.moveTo(p.x+r,p.y);c.ellipse(p.x,p.y,r,r*plane,0,0,TAU)
       }
