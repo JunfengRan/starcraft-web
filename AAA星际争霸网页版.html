@@ -1395,7 +1395,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     x,
     y,
     id,
-    name: id % 7 < 5 ? ["主矿", "二矿", "三矿", "四矿", "远矿"][id % 7] : id % 7 === 5 ? "河谷" : "外环"
+    name: id % 7 < 5 ? ["主矿", "二矿", "四矿", "三矿", "远矿"][id % 7] : id % 7 === 5 ? "河谷" : "外环"
   }));
   var dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   var clamp = (x, l, h) => Math.min(h, Math.max(l, x));
@@ -2696,7 +2696,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
     if (!vulnerable && t > 220 && Math.floor(t / 32) % 4 === 1 && team.length >= 2) {
       const targets = g2.known(s).filter((v) => v.kind === "base" && v.site !== (1 - s.spawnSide) * 7);
-      point2 = targets[0] || g2.sites[(1 - s.spawnSide) * 7 + 2];
+      point2 = targets[0] || g2.sites[(1 - s.spawnSide) * 7 + 3];
     }
     if (g2.blocked(point2.x, point2.y)) {
       const p = g2.sites[home + 5];
@@ -2954,7 +2954,21 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     return 0;
   }
   var layers = bridges.map((_, m) => Uint8Array.from({ length: 180 * 116 }, (_2, i) => cell(m, i % 180 + 0.5, Math.floor(i / 180) + 0.5)));
-  var ground = (m, x, y) => layers[m][Math.floor(x) + Math.floor(y) * 180];
+  var airLayers = layers.map((base3, m) => {
+    const data = base3.slice();
+    if (m >= 3) return data;
+    for (const id of [0, 2]) {
+      const { x, y } = sitesFor(m)[id];
+      for (let i = 0; i < x - 10; i++) for (let j = y - 11; j < y + 11; j++) {
+        const depth = x - 10 - i;
+        if (Math.abs(j + 0.5 - y) > 6 + Math.min(4, depth) || depth > (id === 0 ? 7 : 6)) continue;
+        const n = j * 180 + i;
+        data[n] = data[data.length - 1 - n] = 4;
+      }
+    }
+    return data;
+  });
+  var ground = (m, x, y, ops = true) => (ops ? airLayers : layers)[m][Math.floor(x) + Math.floor(y) * 180];
   function newRocks(map) {
     return (map % 3 === 2 ? [40, 76] : map % 3 === 0 ? [21, 95] : [58]).map((y, i) => ({ x: 90, y, hp: 500, r: bridges[map].find((v) => v[0] === y)[1], id: -1 - i }));
   }
@@ -2975,7 +2989,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (p.x - r < 1 || p.y - r < 1 || p.x + r > 179 || p.y + r > 115) return "超出地图";
     if (k === "base" && !sites5.some((v) => dist(p, v) < 4)) return "请靠近矿区";
     if (k === "gas" && !sites5.some((v) => Math.abs(v.x - p.x) < 2 && Math.abs(Math.abs(v.y - p.y) - 8) < 2)) return "请对准瓦斯";
-    for (let x = p.x - r + 0.5; x < p.x + r; x++) for (let y = p.y - r + 0.5; y < p.y + r; y++) if (ground(s.game.terrainId, x, y)) return "地形阻挡";
+    for (let x = p.x - r + 0.5; x < p.x + r; x++) for (let y = p.y - r + 0.5; y < p.y + r; y++) if (ground(s.game.terrainId, x, y, s.game.ops)) return "地形阻挡";
     const overlaps2 = (b) => Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) < r + b.r;
     if (s.game.rocks.some(overlaps2) || s.game.sides.some((a) => a.buildings.some((b) => !b.dead && !b.air && (!preview2 || s === a || s.visible.has(b.id)) && overlaps2(b)))) return "位置已占用";
     if (!s.legal(k, p)) return s.race === "P" ? "缺少供能" : "缺少菌毯";
@@ -3036,7 +3050,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function grid(g2) {
     let data = caches.get(g2);
     if (data?.epoch === g2.epoch) return data.cells;
-    const cells = layers[g2.terrainId].slice();
+    const cells = (g2.ops ? airLayers : layers)[g2.terrainId].slice();
     for (const b of [...g2.rocks, ...g2.sides.flatMap((s) => s.buildings)]) {
       if (b.dead || b.lowered || b.air || b.kind === "tumor") continue;
       const flip = g2.modern && b.x > 90;
@@ -8857,7 +8871,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       return this.buildings.filter((x) => !x.air && !x.detached && !x.dead && (!ready || x.done) && (x.kind === k || x.stage === k || k === "lair" && x.stage === "hive" || !ready && x.evolving === k)).length;
     }
     nextSite() {
-      return this.game.sites.slice(this.spawnSide * 7, this.spawnSide * 7 + 7).find((s) => (this.exhaust.get(s.id) ?? 10800) > 0 && ![...this.buildings, ...this.seen.values()].some((b) => !b.air && b.kind === "base" && b.site === s.id));
+      const sites5 = this.game.sites.slice(this.spawnSide * 7, this.spawnSide * 7 + 7);
+      if (this.game.ops) [sites5[2], sites5[3]] = [sites5[3], sites5[2]];
+      return sites5.find((s) => (this.exhaust.get(s.id) ?? 10800) > 0 && ![...this.buildings, ...this.seen.values()].some((b) => !b.air && b.kind === "base" && b.site === s.id));
     }
     newBuilding(k, site, done = false, at2) {
       const p = at2 || this.game.sites[site], d = cost(this.race, k);
@@ -9782,7 +9798,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       return sitesFor(this.terrainId);
     }
     blocked(x, y) {
-      return this.opt.map == null ? blocked(x, y) : !!ground(this.terrainId, x, y);
+      return this.opt.map == null ? blocked(x, y) : !!ground(this.terrainId, x, y, this.ops);
     }
     targetSite(n) {
       return this.sites[this.me.spawnSide * 7 + n];
@@ -10168,7 +10184,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       if (t >= this.nextScout) {
         if (this.ops && a.scoutIndex > 0) {
-          const site = this.me.spawnSide * 7 + [1, 2, 3, 1][(a.scoutIndex++ - 1) % 4];
+          const site = this.me.spawnSide * 7 + [1, 3, 2, 1][(a.scoutIndex++ - 1) % 4];
           for (const k of { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["adept", "ray", "blade"] }[a.race])
             if (this.scout(a, site, k)) break;
         } else this.scout(a, this.me.spawnSide * 7 + (this.legacy ? (this.wave + Math.floor(t / 60)) % 3 : [0, 1, 0, 2][a.scoutIndex++ % 4]));
@@ -11273,7 +11289,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
   }
-  function terrain(map) {
+  function terrain(map, ops = true) {
     const region = regions[map] || regions[0];
     const sites5 = sitesFor(map);
     let canvas = document.createElement("canvas");
@@ -11405,11 +11421,21 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     } else {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const v = ground(map, x, y), h = elevation(x + 0.5, y + 0.5, map);
+        const v = ground(map, x, y, ops), h = elevation(x + 0.5, y + 0.5, map);
+        if (v === 4) {
+          const edge = (i, j) => ground(map, i, j, ops) !== 4;
+          c.fillStyle = edge(x, y - 1) ? region.low : edge(x, y - 2) ? "#0a1420" : "#030913";
+          c.fillRect(x, y, 1.02, 1.02);
+          if (edge(x, y + 1)) line(c, x, y + 1, x + 1, y + 1, region.rim, 0.35);
+          if (edge(x, y - 1)) line(c, x, y, x + 1, y, region.rim, 0.24);
+          for (const d of [0, 1]) if (edge(x + 2 * d - 1, y)) line(c, x + d, y, x + d, y + 1, region.rim, 0.29);
+          if (rnd() < 0.12) circle(c, x + 0.5, y + 0.5, 0.075, region.rim);
+          continue;
+        }
         c.fillStyle = v === 2 ? region.low : v ? region.peak : h === 2 ? region.rim + "66" : h ? region.high : "#21384918";
         c.fillRect(x, y, 1, 1);
-        if (v && y > 0 && !ground(map, x, y - 1)) line(c, x, y, x + 1, y, region.rim, 0.25);
-        if (v && x > 0 && !ground(map, x - 1, y)) line(c, x, y, x, y + 1, region.rim, 0.23);
+        if (v && y > 0 && !ground(map, x, y - 1, ops)) line(c, x, y, x + 1, y, region.rim, 0.25);
+        if (v && x > 0 && !ground(map, x - 1, y, ops)) line(c, x, y, x, y + 1, region.rim, 0.23);
         if (v && x >= bank && x < W - bank) {
           c.fillStyle = region.low;
           c.fillRect(x, y, 1, 1);
@@ -11489,6 +11515,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
   var bg;
   var painted = false;
+  var lastOps;
   var lastMap;
   var surface;
   var stains = /* @__PURE__ */ new WeakMap();
@@ -11608,9 +11635,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       c.save();
       c.translate(this.ox, this.oy);
       c.scale(S, S);
-      if (lastMap !== g2.terrainId || !painted && loaded()) {
+      if (lastOps !== g2.ops || lastMap !== g2.terrainId || !painted && loaded()) {
         lastMap = g2.terrainId;
-        bg = terrain(lastMap);
+        lastOps = g2.ops;
+        bg = terrain(lastMap, lastOps);
         painted = loaded();
         surface = null;
       }

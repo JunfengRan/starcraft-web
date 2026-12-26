@@ -104,7 +104,23 @@ function cell(map,x,y){
  return 0
 }
 const layers=bridges.map((_,m)=>Uint8Array.from({length:180*116},(_,i)=>cell(m,i%180+.5,Math.floor(i/180)+.5)))
-export const ground=(m,x,y)=>layers[m][Math.floor(x)+Math.floor(y)*180]
+// Air corridors sit outside the flat ten-tile mining apron. Even cliff
+// jumpers cannot enter them. Keep the old grid for imported recordings.
+const airLayers=layers.map((base,m)=>{
+ const data=base.slice()
+ if(m>=3)return data
+ for(const id of [0,2]){
+   const {x,y}=sitesFor(m)[id]
+   for(let i=0;i<x-10;i++)for(let j=y-11;j<y+11;j++){
+     const depth=x-10-i
+     if(Math.abs(j+.5-y)>6+Math.min(4,depth)||depth>(id===0?7:6))continue
+     const n=j*180+i
+     data[n]=data[data.length-1-n]=4
+   }
+ }
+ return data
+})
+export const ground=(m,x,y,ops=true)=>(ops?airLayers:layers)[m][Math.floor(x)+Math.floor(y)*180]
 export function newRocks(map){
  return (map%3===2?[40,76]:map%3===0?[21,95]:[58]).map((y,i)=>({x:90,y,hp:500,r:bridges[map].find(v=>v[0]===y)[1],id:-1-i}))
 }
@@ -125,7 +141,7 @@ export function problem(s,k,p,preview=false){
  if(p.x-r<1||p.y-r<1||p.x+r>179||p.y+r>115)return '超出地图'
  if(k==='base'&&!sites.some(v=>dist(p,v)<4))return '请靠近矿区'
  if(k==='gas'&&!sites.some(v=>Math.abs(v.x-p.x)<2&&Math.abs(Math.abs(v.y-p.y)-8)<2))return '请对准瓦斯'
- for(let x=p.x-r+.5;x<p.x+r;x++)for(let y=p.y-r+.5;y<p.y+r;y++)if(ground(s.game.terrainId,x,y))return '地形阻挡'
+ for(let x=p.x-r+.5;x<p.x+r;x++)for(let y=p.y-r+.5;y<p.y+r;y++)if(ground(s.game.terrainId,x,y,s.game.ops))return '地形阻挡'
  const overlaps=b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y))<r+b.r
  if(s.game.rocks.some(overlaps)||s.game.sides.some(a=>a.buildings.some(b=>!b.dead&&!b.air&&(!preview||s===a||s.visible.has(b.id))&&overlaps(b))))return '位置已占用'
  if(!s.legal(k,p))return s.race==='P'?'缺少供能':'缺少菌毯'
@@ -190,7 +206,7 @@ const caches=new WeakMap()
 function grid(g){
  let data=caches.get(g)
  if(data?.epoch===g.epoch)return data.cells
- const cells=layers[g.terrainId].slice()
+ const cells=(g.ops?airLayers:layers)[g.terrainId].slice()
  for(const b of [...g.rocks,...g.sides.flatMap(s=>s.buildings)]){
   if(b.dead||b.lowered||b.air||b.kind==='tumor')continue
   // A five-tile base can sit on an integer coordinate. Resolve half-cell ties

@@ -118,7 +118,7 @@ function terrainDetails(c:C,map:number,rnd){
     }
   }
 }
-function terrain(map?:number) {
+function terrain(map?:number,ops=true) {
   const region=regions[map]||regions[0]
   const sites=sitesFor(map)
   let canvas = document.createElement('canvas')
@@ -254,11 +254,21 @@ function terrain(map?:number) {
   }
   }else{
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      const v=ground(map,x,y),h=elevation(x+.5,y+.5,map)
+      const v=ground(map,x,y,ops),h=elevation(x+.5,y+.5,map)
+      if(v===4){
+        const edge=(i,j)=>ground(map,i,j,ops)!==4
+        c.fillStyle=edge(x,y-1)?region.low:edge(x,y-2)?'#0a1420':'#030913'
+        c.fillRect(x,y,1.02,1.02)
+        if(edge(x,y+1))line(c,x,y+1,x+1,y+1,region.rim,.35)
+        if(edge(x,y-1))line(c,x,y,x+1,y,region.rim,.24)
+        for(const d of [0,1])if(edge(x+2*d-1,y))line(c,x+d,y,x+d,y+1,region.rim,.29)
+        if(rnd()<.12)circle(c,x+.5,y+.5,.075,region.rim)
+        continue
+      }
       c.fillStyle=v===2?region.low:v?region.peak:h===2?region.rim+'66':h?region.high:'#21384918'
       c.fillRect(x,y,1,1)
-      if(v&&y>0&&!ground(map,x,y-1))line(c,x,y,x+1,y,region.rim,.25)
-      if(v&&x>0&&!ground(map,x-1,y))line(c,x,y,x,y+1,region.rim,.23)
+      if(v&&y>0&&!ground(map,x,y-1,ops))line(c,x,y,x+1,y,region.rim,.25)
+      if(v&&x>0&&!ground(map,x-1,y,ops))line(c,x,y,x,y+1,region.rim,.23)
       if(v&&x>=bank&&x<W-bank){c.fillStyle=region.low;c.fillRect(x,y,1,1)}
       else if(v&&rnd()<.16)stone(c,x+.5,y+.5,.46,rnd)
     }
@@ -327,7 +337,7 @@ function terrain(map?:number) {
   }
   return canvas
 }
-let bg,painted=false,lastMap:number,surface:ReturnType<typeof relief>
+let bg,painted=false,lastOps,lastMap:number,surface:ReturnType<typeof relief>
 // Composite the same reachable cells used for movement, including the
 // height projection. Repaint the texture only when the field changes.
 const stains=new WeakMap()
@@ -426,7 +436,7 @@ export class MapView {
     c.save()
     c.translate(this.ox, this.oy)
     c.scale(S, S)
-    if(lastMap!==g.terrainId||!painted&&loaded()){lastMap=g.terrainId;bg=terrain(lastMap);painted=loaded();surface=null}
+    if(lastOps!==g.ops||lastMap!==g.terrainId||!painted&&loaded()){lastMap=g.terrainId;lastOps=g.ops;bg=terrain(lastMap,lastOps);painted=loaded();surface=null}
     if(angled&&!surface)surface=relief(bg,lastMap)
     const world=angled?surface.canvas:bg
     c.drawImage(world, 0, 0, W, H)

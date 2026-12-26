@@ -77,3 +77,18 @@ for(const g of worlds)for(let i=0;i<7;i++){
  assert.equal(a.x+b.x,180);assert.equal(a.y+b.y,116)
  assert.equal(g.targetSite(i),a)
 }
+const {pass}=await import('../dist/surface.mjs')
+for(const g of worlds)for(const s of g.sides){
+ const sites=g.sites.slice(s.spawnSide*7,s.spawnSide*7+7)
+ assert.equal(sites[3].name,'三矿')
+ assert.equal(sites[2].name,'四矿')
+ for(const site of [sites[0],sites[2]]){
+   const x=site.x-s.direction*12,y=site.y
+   assert.equal(ground(g.terrainId,x,y),4)
+   assert(g.blocked(x,y))
+   for(const kind of ['tank','reaper','spire'])assert(!pass(g,{kind,r:.55},x,y))
+   assert(pass(g,{kind:'lift',air:true},x,y))
+   assert(problem(s,'gate',{x,y}))
+ }
+}
+console.log('Mirrored air-only corridors behind mineral lines on all three maps passed')

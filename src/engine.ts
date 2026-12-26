@@ -75,7 +75,7 @@ export class Game {
   get sites(){return sitesFor(this.terrainId)}
   rocks:any[]=[]
   epoch=0
-  blocked(x,y){return this.opt.map==null?blocked(x,y):!!ground(this.terrainId,x,y)}
+  blocked(x,y){return this.opt.map==null?blocked(x,y):!!ground(this.terrainId,x,y,this.ops)}
   targetSite(n){return this.sites[(this.me.spawnSide*7)+n]}
   step = 0
   sides: Side[]
@@ -468,7 +468,7 @@ export class Game {
     }
     if (t >= this.nextScout) {
       if(this.ops&&a.scoutIndex>0){
-        const site=this.me.spawnSide*7+[1,2,3,1][(a.scoutIndex++-1)%4]
+        const site=this.me.spawnSide*7+[1,3,2,1][(a.scoutIndex++-1)%4]
         for(const k of {Z:['mite'],T:['buggy','reaper','rifle'],P:['adept','ray','blade']}[a.race])
           if(this.scout(a,site,k))break
       }else this.scout(a, (this.me.spawnSide*7)+(this.legacy?(this.wave + Math.floor(t / 60)) % 3:[0,1,0,2][a.scoutIndex++%4]))

@@ -42,7 +42,7 @@ export function patrol(g,s,army){
  }
  if(!vulnerable&&t>220&&Math.floor(t/32)%4===1&&team.length>=2){
    const targets=g.known(s).filter(v=>v.kind==='base'&&v.site!==(1-s.spawnSide)*7)
-   point=targets[0]||g.sites[(1-s.spawnSide)*7+2]
+   point=targets[0]||g.sites[(1-s.spawnSide)*7+3]
  }
  if(g.blocked(point.x,point.y)){
    const p=g.sites[home+5];point={x:p.x,y:p.y}

@@ -163,7 +163,10 @@ export class Side {
   if(k==='cap'&&this.race==='Z')return this.total.filter(u=>['cap','overseer','transportCap'].includes(u.kind)).length+this.jobs.filter(j=>['overseer','transportCap'].includes(j.k)||(!ready&&j.k==='cap')).length
   return this.buildings.filter(x=>!x.air&&!x.detached&&!x.dead&&(!ready||x.done)&&(x.kind===k||x.stage===k||(k==='lair'&&x.stage==='hive')||(!ready&&x.evolving===k))).length
  }
- nextSite(){return this.game.sites.slice(this.spawnSide*7,this.spawnSide*7+7).find(s=>(this.exhaust.get(s.id)??10800)>0&&![...this.buildings,...this.seen.values()].some(b=>!b.air&&b.kind==='base'&&b.site===s.id))}
+ nextSite(){
+ const sites=this.game.sites.slice(this.spawnSide*7,this.spawnSide*7+7)
+ if(this.game.ops)[sites[2],sites[3]]=[sites[3],sites[2]]
+ return sites.find(s=>(this.exhaust.get(s.id)??10800)>0&&![...this.buildings,...this.seen.values()].some(b=>!b.air&&b.kind==='base'&&b.site===s.id))}
  newBuilding(k,site,done=false,at?:any){
  const p=at||this.game.sites[site],d=cost(this.race,k)
  let x=p.x,y=p.y

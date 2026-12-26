@@ -23,7 +23,7 @@ export const sites = points
     x,
     y,
     id,
-    name: id % 7 < 5 ? ['主矿', '二矿', '三矿', '四矿', '远矿'][id % 7] : id % 7 === 5 ? '河谷' : '外环',
+    name: id % 7 < 5 ? ['主矿', '二矿', '四矿', '三矿', '远矿'][id % 7] : id % 7 === 5 ? '河谷' : '外环',
   }))
 export type XY = { x: number; y: number }
 export const dist = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y)
