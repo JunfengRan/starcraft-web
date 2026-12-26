@@ -337,7 +337,7 @@ export class MapView {
   }
   preview:any=null
   builder:number=null
-  lens:any=null; zoom=1; view=0; chosen=[]; target:any=null
+  freeView=false; lens:any=null; zoom=1; view=0; chosen=[]; target:any=null
   c: C
   w = 0
   h = 0
@@ -382,7 +382,7 @@ export class MapView {
       c.save();c.translate(v.x,v.y);c.scale(1,plane);circle(c,0,0,r,fill,stroke,width);c.restore()
     }
     let f = mini ? null : this.lens||g.front,
-      S = (this.s = !mini&&g.front ? Math.max(w/W,h/H,Math.min(w/96,h/68)*this.zoom) : Math.min(w/W,h/(angled?106:H))*(mini?1:this.zoom))
+      S = (this.s = !mini&&g.front&&!this.freeView ? Math.max(w/W,h/H,Math.min(w/96,h/68)*this.zoom) : Math.min(w/W,h/(angled?106:H))*(mini?1:this.zoom))
     // Pan in the image plane. The camera must not climb a cliff when crossing it.
     const hw=Math.min(W/2,w/(2*S)),hh=Math.min(angled?53:58,h/(2*S))
     const aim=f?(f.camera?f:project(f)):{x:90,y:angled?57:58}

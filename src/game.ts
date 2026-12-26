@@ -74,7 +74,7 @@ function persist(p = profile) {
 const commander = () => profile.nickname || '指挥官'
 function ratingNote(n: number) {
   const round = n === 1 ? '首局' : '第 ' + n + ' 局'
-  return round + '同分 ±' + Number(equalChange(n).toFixed(2)) + ' · 按 Elo 分差结算'
+  return round + '同分 ±' + Math.round(equalChange(n)) + ' · 按 Elo 分差结算'
 }
 const btn = (action, name, cls = '', disable = false, tip = '') =>
   '<button data-a="' +
@@ -300,12 +300,12 @@ function finish() {
     '　' +
     Math.round(g.ai.mmr) +
     '</p><div class="divider"></div><h2>' +
-    was.toFixed(2) +
+    Math.round(was) +
     '　→　' +
-    p.mmr.toFixed(2) +
+    Math.round(p.mmr) +
     ' MMR　<em>' +
     (g.delta > 0 ? '+' : '') +
-    g.delta.toFixed(2) +
+    Math.round(g.delta) +
     '</em></h2><p class="rating-detail">' +
     ratingNote(p.games) +
     ' · 赛前预期胜率 ' + (100 * expectedScore(was, g.ai.mmr)).toFixed(2) + '%' +
@@ -354,11 +354,15 @@ function download(name,data,html=false){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:html?'text/html':'application/json'}))
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+function matchTitle(a){
+ const sides=[a.opt.race,a.opt.enemy].map((race,i)=>Math.round(i?a.rating??a.opt.bot:a.opt.mmr)+' 分'+clans[race])
+ return sides.join(' 对阵 ')
+}
 function share(a){
  const payload=JSON.stringify(a).replaceAll('<','\\u003c')
  let source=document.scripts[document.scripts.length-1].textContent
- let page='<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>裂谷前哨 · 录像</title><style>'+document.querySelector('style').textContent+'</style><body><main id="app"></main><aside id="toast"></aside><dialog id="dialog"></dialog><script type="application/json" id="tape">'+payload+'<\/script><script>'+source+'<\/script></body></html>'
- download('裂谷前哨-'+a.opt.seed+'.html',page,true)
+ let page='<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+matchTitle(a)+' · 录像</title><style>'+document.querySelector('style').textContent+'</style><body><main id="app"></main><aside id="toast"></aside><dialog id="dialog"></dialog><script type="application/json" id="tape">'+payload+'<\/script><script>'+source+'<\/script></body></html>'
+ download(matchTitle(a)+'-'+a.opt.seed+'.html',page,true)
 }
 async function loadFile(save){
  const picker=document.createElement('input');picker.type='file';picker.accept='.json'
@@ -376,11 +380,12 @@ async function loadFile(save){
 }
 const outcome=(winner,seat=0)=>winner===2?'平':winner===seat?'胜':'负'
 function library(){
- dialog('对局录像',tapes().map((a,i)=>'<div class="line"><span>'+new Date(a.stamp).toLocaleDateString()+'　'+(a.seat?[a.opt.enemy,a.opt.race]:[a.opt.race,a.opt.enemy]).join(' v ')+' · '+clock(a.steps/10)+' · '+outcome(a.summary[0],a.seat)+'</span><div>'+btn('watch '+i,'回看')+btn('export '+i,'导出')+btn('share '+i,'分享 HTML')+'</div></div>').join('')+'<p>本地最多保存 10 局，空间不足时先移除最早一局。分享文件仅含这局录像与播放器。</p>'+btn('import','导入录像 JSON','primary'))
+ dialog('对局录像',tapes().map((a,i)=>'<div class="line"><span>'+new Date(a.stamp).toLocaleDateString()+'　'+matchTitle(a)+' · '+clock(a.steps/10)+' · '+outcome(a.summary[0],a.seat)+'</span><div>'+btn('watch '+i,'回看')+btn('export '+i,'导出')+btn('share '+i,'分享 HTML')+'</div></div>').join('')+'<p>本地最多保存 10 局，空间不足时先移除最早一局。分享文件仅含这局录像与播放器。</p>'+btn('import','导入录像 JSON','primary'))
 }
 function watch(a){
  if(!link?.synced)link?.stop();link=null
- const v=new Viewer(a);viewer=v;current=a;follow=true;view=0;speed=1;practice=false
+ const v=new Viewer(a);viewer=v;current=a;follow=!a.opt.sparring;view=2;speed=1;practice=false
+ if(embedded)document.title=matchTitle(a)+' · 录像'
  g=v.g;race=g.me.race;enemy=g.ai.race;playing=false;mount()
 }
 const workerKey=(peer=false)=>'starcraft-web.workers.'+(peer?'peer':'solo')
@@ -419,7 +424,7 @@ function fitBoard(){
  // Preserve the split mobile layout. Fit compact desktop windows without clipping the dock.
  const commands=el('commands')
  board.classList.toggle("wideDock",!mobile())
- const host=board.querySelector(mobile()?'.board':'.dockBody')
+ const host=board.querySelector(mobile()&&!viewer?'.board':'.dockBody')
  if(commands&&commands.parentElement!==host)host.appendChild(commands)
  const ratio=mobile()?1:clamp(Math.min(innerWidth/1120,innerHeight/700),.68,1)
  board.style.setProperty('zoom',String(ratio))
@@ -451,8 +456,12 @@ function mount(){
  mini.canvas.onclick=e=>mapClick(mini,e)
  if(!viewer&&!practice){main.zoom=clamp(Number(stored('starcraft-web.zoom',1))||1,1,7);if(main.zoom>1)main.lens=g.me.home}
  mapInput(main,{
-   click:mapClick,canSelect:()=>!viewer,
-   box:(a,b,shift)=>selectMap(boxed(g.me,a,b,main),shift||multi),
+   click:mapClick,canSelect:()=>true,
+   box:(a,b,shift)=>{
+     if(!viewer)return selectMap(boxed(g.me,a,b,main),shift||multi)
+     const list=g.sides.flatMap(side=>boxed(side,a,b,main).filter(observable))
+     inspectReplay(list.some(o=>!o.building)?list.filter(o=>!o.building):list,shift)
+   },
    zoom:(p,z)=>{setLens(p,z);render()},pan:p=>{if(main.zoom>1||g.front)setLens(p)}
  })
  viewport.addEventListener('contextmenu',()=>{if(armed){armed='';render()}})
@@ -608,9 +617,48 @@ function targetHint(){
  if(type==='ability')return macroSkills[race].find(x=>x[0]===k)[4]+' · 右键取消'
  return '点击地图选择目标 · 右键取消'
 }
+// Re-resolve IDs on every seek. Check visibility before reading any statistics.
+function observable(o){
+ const side=g.sides[view===1?g.ai.id:g.me.id]
+ return !o.dead&&!o.cargo&&(view===2||o.owner===side.id||side.visible.has(o.id))
+}
+function inspectReplay(list,shift=false){
+ const ids=new Set(shift?inspected.map(o=>o.id):[])
+ for(const o of list)if(shift&&ids.has(o.id))ids.delete(o.id);else ids.add(o.id)
+ main.chosen=[...ids];render()
+}
+function replayDetails(){
+ const ids=new Set(main.chosen)
+ inspected=g.sides.flatMap(s=>s.units.concat(s.buildings).filter(o=>ids.has(o.id)&&observable(o)))
+ main.chosen=inspected.map(o=>o.id)
+ if(!inspected.length)return ''
+ return btn('clearView','×','plain')+g.sides.map(s=>{
+   const list=inspected.filter(o=>o.owner===s.id)
+   if(!list.length)return ''
+   const hp=sum(list,o=>o.hp+o.shield),max=sum(list,o=>o.max+o.maxShield)
+   const b=list[0]
+   const status=list.length>1?list.length+' 个':s.spec(b.stage||b.kind).name
+   const timer=b.injectAt>g.time?' · 注卵 '+Math.ceil(b.injectAt-g.time)+' 秒':''
+   const jobs=list.length===1&&b.building?s.jobs.filter(j=>j.src===b.id).map(j=>s.spec(j.k).name+' '+Math.ceil(j.end-g.time)+' 秒').join(' '):''
+   return '<div class="reviewSide"><strong class="'+(s.id===0?'mint':'hot')+'">'+status+'</strong>　生命与护盾 '+Math.ceil(hp)+'/'+max+timer+
+     '<div class="members">'+summary(list,s)+' '+jobs+'</div></div>'
+ }).join('')
+}
+function replayStats(){
+ return g.sides.map(s=>{
+   const n=s.workers+sum(s.jobs,j=>j.k==='worker'?j.pop:0)
+   return '<div class="observerRow"><strong class="'+(s.id===0?'mint':'hot')+'">'+Math.round(s.mmr)+' 分 '+clans[s.race]+'</strong>'+
+     '<span>'+picture('U','mineral')+Math.floor(s.m)+'</span><span>'+picture('U','gas')+Math.floor(s.g)+'</span>'+
+     '<span>人口 <b>'+s.pop+'/'+s.cap+'</b></span><span>农民 <b>'+n+'</b></span><span>部队 <b>'+(s.pop-n)+'</b></span></div>'
+ }).join('')
+}
 function mapClick(v,e){
  let p=v.point(e);if(p.x<0||p.y<0||p.x>180||p.y>116)return
- if(viewer){setLens(main.project(p));return}
+ if(viewer){
+   if(v===mini){setLens(main.project(p));render();return}
+   const o=hitAt(g.sides.flatMap(s=>s.units.concat(s.buildings)).filter(observable),v.planePoint(e),v.s,v)
+   inspectReplay(o?[o]:[],e.shiftKey);return
+ }
  if(!armed||armed==='order:attack'||armed==='order:focus'){
    const rock=hitAt(g.rocks,v.planePoint(e),v.s,v)
    if(rock){
@@ -746,7 +794,7 @@ function summary(list,s){
 }
 function intel(s,known){
  let obs=g.sides[1-s.id],list=known?g.known(obs):s.units.concat(s.buildings)
- let b=list.filter(u=>u.building).map(u=>({...u,kind:u.stage||u.kind})),army=list.filter(u=>!u.building&&u.kind!=='worker'&&!u.cargo)
+ let b=list.filter(u=>u.building).map(u=>({...u,kind:u.stage||u.kind})),army=list.filter(u=>!u.building&&!['worker','cap','transportCap'].includes(u.kind)&&!u.cargo)
  const prod=b.filter(u=>['gate','base','vr','vs','fac','port','lair','hive','orbital','planet'].includes(u.kind))
  let techs=b.filter(u=>tech[s.race].includes(u.kind)&&![arms[s.race],'armory','battery','turret','spore'].includes(u.kind)&&!prod.includes(u))
  const line=(title,v)=>'<div class="fact"><small>'+title+'</small><div>'+(v||'—')+'</div></div>'
@@ -778,14 +826,16 @@ function render(){
  const workers=s.workers*s.spec('worker').supply+sum(s.jobs,j=>j.k==='worker'?j.pop:0)
  const stats='<span>'+picture('U','mineral')+' <b>'+Math.floor(s.m)+'</b></span><span>'+picture('U','gas')+' <b>'+Math.floor(s.g)+'</b></span>'+
    '<span>总人口 <b>'+total+'/'+s.cap+'</b></span><span>农民人口 <b>'+workers+'</b></span><span>部队人口 <b>'+(total-workers)+'</b></span>'
- set('resources',stats)
+ set('resources',viewer?replayStats():stats)
  set('timeControls','<b>'+clock(g.time)+'</b>'+(viewer?'<small>录像 · '+(g.end<0?clock(current.steps/10):outcome(g.end,g.me.id))+'</small>':link?(link.offline?btn('peer','重连','warn'):'<span class="mint">好友局 1×</span>'):g.fighting?'<span class="hot">实时交战</span>':btn('toggle',playing?'⏸':'▶','primary',false,playing?'暂停':'播放')+[5,10,20].map(n=>btn('skip '+n,'⏩ '+n)).join('')))
  set('frontline',viewer?'<span class="badge">'+(follow?'原始镜头':'自由镜头')+'</span>':g.fighting?
    g.fronts.map(f=>btn('switch '+f.id,'● '+f.name,(f.site==null?'':(f.site<7?0:1)===g.me.spawnSide?'friendly ':'hostile ')+(f===g.front?'on':''))).join('')+btn('switch macro','切屏运营',g.macro?'on':''):'')
  set('guide',armed?targetHint():practice?trainingHint():(viewer?'':g.front?(mobile()?'单指框选 · 双指缩放移屏':'滚轮缩放 · 边缘移屏 · Shift 追加指令'):(g.macro?'全局视角':matchMedia('(pointer:coarse)').matches?'单指框选 · 双指缩放移屏':styles[style]+' · '+(link?'好友对战':playing?'正常推进':'暂停'))))
  set('intel',(mobile()?'':intel(s,false))+intel(g.sides[1-s.id],!(viewer&&view===2)))
  if(viewer){
- set('tabs',btn('toggle',playing?'⏸ 暂停':'▶ 播放','primary')+btn('prev','上一战')+btn('next','下一战')+[.5,1,2,4].map(n=>btn('speed '+n,n+'×',speed===n?'on':'')).join('')+['我方','对手','全图'].map((x,i)=>btn('view '+i,x,view===i?'on':'')).join('')+btn('follow',follow?'跟随原镜头':'自由观察',follow?'on':''))
+ set('commands',replayDetails())
+ main.freeView=!follow
+ set('tabs',btn('toggle',playing?'⏸ 暂停':'▶ 播放','primary')+btn('prev','上一战')+btn('next','下一战')+[.5,1,2,4].map(n=>btn('speed '+n,n+'×',speed===n?'on':'')).join('')+['我方','对手','全图'].map((x,i)=>btn('view '+i,x,view===i?'on':'')).join('')+btn('follow',follow?'跟随原镜头':'自由观察',follow?'on':'')+btn('fitReplay','全景'))
  if(!el('scrub')){el('tools').innerHTML='<input id="scrub" type="range" min="0" max="'+current.steps+'" step="1"><b>'+clock(current.steps/10)+'</b>';el('scrub').oninput=(e:any)=>{playing=false;seek(+e.target.value)}}
  ;(el('scrub') as HTMLInputElement).value=String(g.step)
  }else{
@@ -1016,7 +1066,7 @@ function act(code,shift=false){
  if(['race','foe','style'].includes(a)){if(a==='race')ownChoice=k;if(a==='foe')foeChoice=k;if(a==='style')style=n;lobby();return}
  if(a==='reset'){dialog('删号重开','<p>清除本游戏昵称、战绩和本地录像，MMR 重置为 2500。</p>'+btn('erase','确认重置','warn'));return}
  if(a==='erase'){if(persist(freshProfile())){profile=freshProfile();try{localStorage.removeItem(tapeKey);localStorage.removeItem(teachKey)}catch{}lobby();invite()}return}
- if(a==='records'){dialog('战绩与本地档案','<p>'+escape(commander())+' · '+profile.games+' 局　'+profile.wins+' 胜　'+profile.mmr.toFixed(2)+' MMR</p>'+profile.recent.map(x=>'<div class="line">'+escape(x.slice(0,3).join('　'))+'　对手 '+escape(x[4])+'　'+Number(x[3]).toFixed(2)+'</div>').join('')+'<div class="tools">'+btn('backup','导出档案')+btn('restore','恢复档案')+'</div>');return}
+ if(a==='records'){dialog('战绩与本地档案','<p>'+escape(commander())+' · '+profile.games+' 局　'+profile.wins+' 胜　'+Math.round(profile.mmr)+' MMR</p>'+profile.recent.map(x=>'<div class="line">'+escape(x.slice(0,3).join('　'))+'　对手 '+escape(x[4])+'　'+Math.round(Number(x[3]))+'</div>').join('')+'<div class="tools">'+btn('backup','导出档案')+btn('restore','恢复档案')+'</div>');return}
  if(a==='backup'){download('玩家档案.json',JSON.stringify(profile));return}
  if(a==='restore'||a==='import'){loadFile(a==='restore');return}
  if(a==='library'){library();return}
@@ -1037,7 +1087,9 @@ function act(code,shift=false){
  }
  if(viewer){
  if(a==='speed')speed=n
+ if(a==='clearView')main.chosen=[]
  if(a==='view')view=n
+ if(a==='fitReplay'){follow=false;main.zoom=1;main.lens=null}
  if(a==='follow'){follow=!follow;if(!follow)main.lens=main.lens||g.front||{x:90,y:58}}
  if(a==='prev'||a==='next'||a==='rewind')seek(a==='prev'?[...current.battles].reverse().find(x=>x<g.step)??0:a==='next'?current.battles.find(x=>x>g.step)??current.steps:0)
  render();return}

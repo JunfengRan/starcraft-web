@@ -414,3 +414,24 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
 .card:has(.add .keyHint) .adjust .keyHint{display:none}
 .unitOrders button{position:relative}
 #squads kbd{white-space:nowrap}
+/* Spectator readings stay in the same seat order when switching vision. */
+.deck.replay header{flex-wrap:nowrap;justify-content:space-between}
+.deck.replay header .logo{display:none}
+.deck.replay #resources{display:grid;gap:2px;flex:1;min-width:0}
+.observerRow{display:grid;align-items:center;grid-template-columns:1.35fr repeat(2,1fr) 1.4fr repeat(2,1fr);max-width:790px;gap:4px;font-size:13px;font-variant-numeric:tabular-nums}
+.observerRow span{display:flex;align-items:center;gap:4px}
+.replay .observerRow .art{width:20px;height:20px}
+.replay .observerRow span:nth-child(2){color:#82dcff}
+.replay .observerRow span:nth-child(3){color:#95ef99;border:0!important;padding:0!important}
+.deck.wideDock.replay{--head:62px;--foot:130px}
+.deck.replay #commands:not(:empty){display:flex;gap:9px;align-items:start;max-height:70px;overflow:auto;font-size:12px}
+.reviewSide{min-width:0;flex:1}
+.deck.replay #commands .members{overflow:auto;margin:3px 0;gap:6px}
+.deck.replay #commands .members span{flex-shrink:0}
+@media (max-width:980px),(max-height:560px),(pointer:coarse){
+ .observerRow{font-size:11px;gap:2px}
+ .deck.replay #commands:not(:empty){display:block;max-height:none}
+ .deck.replay #timeControls{gap:2px}
+ .deck.replay #timeControls small{display:none}
+}
+@media(max-width:650px){.deck.replay header{flex-wrap:wrap}.deck.replay #resources{flex-basis:100%}.observerRow{font-size:10px}}
