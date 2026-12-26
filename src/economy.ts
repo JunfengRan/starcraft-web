@@ -5,7 +5,7 @@ import {D,tech,cost,roster,dist,clamp,blocked,error,sum,value,arms,morph,warp,ev
 export class Side {
  m=50;g=0;seq=0;injected=0;boosted=0;mule=0
  buildings:any[]=[];units:any[]=[];jobs:any[]=[];queue:any[]=[];pending:any[]=[]
- seen=new Map<number,any>(); visible=new Set<number>();intel=new Set<string>()
+ seen=new Map<number,any>(); visible=new Set<number>();intel=new Set<string>();observedLevels:Record<string,number>={}
  income:number[]=[];report={normal:0,miss:0,late:0,manual:0,paid:0,delayPaid:0}
  mix='auto';branch='';route:any;response='';rally=0;lastThreat=-500;rebuildAt=0
  counter:any=null;unexplained:any=null

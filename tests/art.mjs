@@ -18,3 +18,15 @@ for(const r of 'TZP'){
 for(const k of Object.keys(skills))assert(art.icons.keys.some(id=>id.endsWith('/'+k))||illustration('T',k),k)
 for(const k of ['U/gas','U/mineral','T/mule','Z/locust'])assert(art.sprites.keys.includes(k))
 console.log('Embedded atlases checked',art.icons.keys.length,art.sprites.keys.length)
+{
+ const {Game}=await import('../dist/engine.mjs')
+ const g=new Game({map:0,race:'Z',enemy:'T',mmr:6000,n:1,style:1,seed:77})
+ const u=g.ai.spawn('rifle')
+ for(const level of [1,2,3]){
+  Object.assign(u,{x:165,y:23});g.ai.levels.up=level;g.look()
+  assert.equal(g.me.observedLevels.up||0,level-1)
+  Object.assign(u,{x:20,y:93});g.look()
+  assert.equal(g.me.observedLevels.up,level)
+  assert.equal([...g.me.intel].filter(k=>k==='up').length,1)
+ }
+}

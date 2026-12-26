@@ -239,6 +239,15 @@ export class Game {
             if(!ours.some(b=>['turret','observer','overseer','spore','raven'].includes(b.kind)&&near(b,o,11))&&!this.zones.some(z=>z.type==='reveal'&&z.owner===s.id&&near(z,o,z.r)))continue
           }else if(!detectors.some(b=>near(b,o,b.mode?15:11)))continue
         }
+        if(this.strategic&&!o.building&&o.kind!=='worker'&&D[o.kind]?.atk){
+          const vehicle=e.race==='T'&&D[o.kind].factory==='fac'
+          const missile=e.race==='Z'&&['shell','ravager','needle','lurker','queen'].includes(o.kind)
+          const keys=[o.air&&e.race==='T'?'ship':missile?'missile':o.air||vehicle?'airUp':'up',o.air||vehicle?'airDef':'armorUp']
+          if(e.race==='P')keys.push('shields')
+          for(const k of keys)if(e.levels[k]){
+            s.intel.add(k);s.observedLevels[k]=e.levels[k]
+          }
+        }
         if(o.kind==='mite'&&e.levels.speed)s.intel.add('speed')
         s.visible.add(o.id)
         if (!s.seen.has(o.id) && o.building)

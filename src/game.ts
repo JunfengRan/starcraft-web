@@ -738,7 +738,7 @@ function card(k){
 
  let off=!!reason||d.levels&&(s.all(k).length>0)
  const plus='buy '+k,minus='minus '+k
- let label=(k==='gate'&&s.levels.warp?'折跃门':d.name)+(d.levels>1?' '+Math.min(d.levels,1+(s.levels[k]||0)):'')
+ let label=(k==='gate'&&s.levels.warp?'折跃门':d.name)
  const phases=s.warpPhases(k)
  let fill='<div class="fill" data-fill="'+k+'"></div>'
  if(phases.length){
@@ -747,7 +747,7 @@ function card(k){
    state=(active.length?'折跃中':'冷却中')+' · '+remaining+' 秒'+(q.length?' · 排队 '+q.length:'')
    fill=phases.map((v,i)=>'<div class="fill '+v.phase+'" data-gate="'+v.id+'" style="left:'+100*i/phases.length+'%;width:'+100/phases.length+'%;height:'+100*clamp((g.time-v.start)/Math.max(.1,v.end-v.start),0,1)+'%"></div>').join('')
  }
- return '<div class="card '+(off&&!n?'locked':'')+'">'+fill+btn(g.opt.map!=null&&buildings(race).includes(k)&&!d.addon&&!evolve[k]?'arm build:'+k:plus,picture(race,k,(s.levels[k]||0)+1)+'<b>'+label+'</b><strong>'+d.m+' 矿　'+d.g+' 气</strong><span>'+state+'</span>','add',off,[label,s.requirements(k),d.t+' 秒',d.hp?'生命 '+d.hp:'',d.shield?'护盾 '+d.shield:'',(['observer','overseer','raven','turret','spore'].includes(k)||k==='gun'&&race==='P')?'侦测隐形 · 选中查看范围':'',d.atk?'伤害 '+d.atk+' ×'+d.hits+' 射程 '+d.range:'',reason].filter(Boolean).join(' · '))+'<div class="adjust">'+(d.levels?btn(minus,'取消','',!n):btn(minus,'−','',!n)+'<b>'+n+'</b>'+btn(plus,'+','',off))+'</div></div>'
+ return '<div class="card '+(off&&!n?'locked':'')+'">'+fill+btn(g.opt.map!=null&&buildings(race).includes(k)&&!d.addon&&!evolve[k]?'arm build:'+k:plus,rankIcon(s,k,(s.levels[k]||0)+1)+'<b>'+label+'</b><strong>'+d.m+' 矿　'+d.g+' 气</strong><span>'+state+'</span>','add',off,[label,s.requirements(k),d.t+' 秒',d.hp?'生命 '+d.hp:'',d.shield?'护盾 '+d.shield:'',(['observer','overseer','raven','turret','spore'].includes(k)||k==='gun'&&race==='P')?'侦测隐形 · 选中查看范围':'',d.atk?'伤害 '+d.atk+' ×'+d.hits+' 射程 '+d.range:'',reason].filter(Boolean).join(' · '))+'<div class="adjust">'+(d.levels?btn(minus,'取消','',!n):btn(minus,'−','',!n)+'<b>'+n+'</b>'+btn(plus,'+','',off))+'</div></div>'
 }
 function placementLabel(id,site){
  if(id){
@@ -798,6 +798,12 @@ function summary(list,s){
  const worth=k=>counts.get(k)*value(k.replace('-mode',''))
  return [...counts.keys()].sort((a,b)=>worth(b)-worth(a)).map(k=>'<span>'+(picture(s.race,k)||picture(s.race,k.replace('-mode','')))+counts.get(k)+'</span>').join('')
 }
+function rankIcon(s,k,n){
+ const max=s.spec(k)?.levels
+ if(!(max>1))return picture(s.race,k)
+ const level=Math.min(max,n)
+ return picture(s.race,k,level).replace('<i ','<i data-rank="'+level+'" ')
+}
 function intel(s,known){
  let obs=g.sides[1-s.id],list=known?g.known(obs):s.units.concat(s.buildings)
  let b=list.filter(u=>u.building&&u.kind!=='tumor').map(u=>({...u,kind:u.stage||u.kind})),army=list.filter(u=>!u.building&&!['worker','cap','transportCap'].includes(u.kind)&&!u.cargo)
@@ -805,8 +811,8 @@ function intel(s,known){
  let techs=b.filter(u=>tech[s.race].includes(u.kind)&&![arms[s.race],'armory','battery','turret','spore'].includes(u.kind)&&!prod.includes(u))
  const line=(title,v)=>'<div class="fact"><small>'+title+'</small><div>'+(v||'—')+'</div></div>'
  const research=(known?[...obs.intel]:Object.keys(s.levels)).map(k=>{
-   const n=known?1:s.levels[k]
-   return '<span>'+picture(s.race,k,n)+n+'</span>'
+   const n=known?obs.observedLevels[k]||1:s.levels[k]
+   return '<span>'+rankIcon(s,k,n)+'</span>'
  }).join('')
  return '<div class="sideIntel"><h3 class="'+(s.id===g.me.id?'mint':'hot')+'">'+(known?'侦察记录':s.id===g.me.id?'我方':'对手')+' · '+clans[s.race]+'<small>建筑 '+b.length+'　兵力 '+army.length+'</small></h3>'+line('产能',summary(prod,s))+line('科技',summary(techs,s))+line('研究',research)+'<div class="troops">'+(summary(army,s)||'<small>暂无部队</small>')+'</div></div>'
 }
