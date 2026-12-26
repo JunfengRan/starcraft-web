@@ -436,5 +436,5 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
 }
 @media(max-width:650px){.deck.replay header{flex-wrap:wrap}.deck.replay #resources{flex-basis:100%}.observerRow{font-size:10px}}
 .art[data-rank]{position:relative}
-.art[data-rank]::after{content:attr(data-rank);position:absolute;right:0;bottom:0;background:#071523ed;color:#fff2aa;border:1px solid #cdad62;border-radius:3px;min-width:1em;text-align:center;font:800 11px/1.05 system-ui}
-.card .art[data-rank]::after{font-size:14px}
+.art[data-rank]::after{content:attr(data-rank);position:absolute;right:-1px;bottom:-1px;background:#071523ed;color:#fff2aa;border-radius:2px;min-width:.9em;text-align:center;font:800 9px/1 system-ui}
+.card .art[data-rank]::after{font-size:11px}
