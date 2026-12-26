@@ -64,3 +64,11 @@ console.log('Matchup selection and three races contesting midfield passed')
  assert(infantry.every(u=>!u.patrol))
  assert.equal(s.home.energy,25)
 }
+for(const race of ['T','P']){
+ const g=new Game({race,enemy:'Z',mmr:6300,bot:6500,style:1,n:1,seed:322,sparring:{seed:482},map:race==='P'?0:1})
+ while(g.step<4800&&g.end<0)g.tick()
+ assert(g.ai.bases.length>=3,'Zerg at saturation must expand vs '+race)
+ assert(g.ai.workers>42)
+ assert(g.ai.count('tumor')>5)
+}
+console.log('Saturation, creep and third-base transition against Terran and Protoss passed')

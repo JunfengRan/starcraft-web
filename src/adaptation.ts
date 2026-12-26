@@ -73,6 +73,16 @@ export function expanding(s){
  const vs=g.sides[1-s.id].race
  // Timed pressure needs a transition if production ate the opening's
  // expansion budget. Avoid reserving a base under an observed attack.
+ // A saturated Zerg economy cannot fund another hatchery if every
+ // larva spends its mineral income first. Save through a quiet interval
+ // only when the expansion site itself is usable.
+ if(g.ops&&s.race==='Z'&&s.bases.length>=2&&s.bases.length<=3&&
+    s.count('base')===s.bases.length&&s.workers>=s.bases.length*17&&
+    s.now>=(s.bases.length===2?245:395)&&s.army.some(u=>!u.air&&u.kind!=='queen')&&
+    ['', '矿物不足'].includes(s.reason('base'))){
+   const minerals=[...s.bases,s.nextSite()]
+   return !g.view(s).some(o=>!o.scout&&!o.mining&&D[o.kind]?.atk&&minerals.some(b=>dist(b,o)<19))
+ }
  const fourth=s.bases.length===3&&s.count('base')===3&&(
    s.race==='Z'&&vs==='P'&&g.opt.map!==0&&s.workers>=38&&s.now>315||
    s.race==='P'&&vs==='Z'&&g.opt.map===2&&s.workers>=50&&s.now>400)
@@ -115,6 +125,7 @@ export function recover(g,s){
  const target=Math.min(70,s.bases.length*21)
  const attacking=g.view(s).some(o=>!o.building&&!o.scout&&s.bases.some(b=>dist(b,o)<17))
  const room=s.cap-s.pop
+ if(g.ops&&z&&s.bases.length>=2&&expanding(s))return
  const buy=k=>s.order(k,1,false)
  if(g.ops&&t>=95&&t<315&&!attacking&&room>=2){
    const k=s.race==='T'&&vs==='Z'?'buggy':p?'ray':z?'mite':''

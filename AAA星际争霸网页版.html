@@ -3647,6 +3647,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const g2 = s.game;
     if (!g2.modern || s.now < s.rebuildAt || !s.nextSite()) return false;
     const vs = g2.sides[1 - s.id].race;
+    if (g2.ops && s.race === "Z" && s.bases.length >= 2 && s.bases.length <= 3 && s.count("base") === s.bases.length && s.workers >= s.bases.length * 17 && s.now >= (s.bases.length === 2 ? 245 : 395) && s.army.some((u) => !u.air && u.kind !== "queen") && ["", "矿物不足"].includes(s.reason("base"))) {
+      const minerals = [...s.bases, s.nextSite()];
+      return !g2.view(s).some((o) => !o.scout && !o.mining && D[o.kind]?.atk && minerals.some((b) => dist(b, o) < 19));
+    }
     const fourth2 = s.bases.length === 3 && s.count("base") === 3 && (s.race === "Z" && vs === "P" && g2.opt.map !== 0 && s.workers >= 38 && s.now > 315 || s.race === "P" && vs === "Z" && g2.opt.map === 2 && s.workers >= 50 && s.now > 400);
     const transition = s.consolidate && (s.count("base") === 1 && s.workers >= 12 && s.now >= 68 || s.count("base") === 2 && s.bases.length === 2 && s.workers >= 23 && s.now >= 186) || vs === "T" && s.race !== "T" && s.count("gate", true) && (s.count("base") === 1 && s.workers >= 15 && s.now >= (s.race === "P" ? 137 : 125) || s.count("base") === 2 && s.bases.length === 2 && s.workers >= 32 && s.now > 315);
     const natural = s.count("base") === 1 && s.workers >= 17 && (g2.ops && s.race === "T" && vs !== "T" && s.count("gate") && s.now >= s.route.expand[0] || s.race === "T" && vs === "P" && s.now >= (s.style === 0 ? 186 : 125) || s.race === "T" && vs === "Z" && g2.opt.map !== 0 && s.now >= (g2.opt.map === 1 ? 158 : 133) || s.race === "P" && vs === "Z" && s.now >= 95);
@@ -3670,6 +3674,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const target = Math.min(70, s.bases.length * 21);
     const attacking = g2.view(s).some((o) => !o.building && !o.scout && s.bases.some((b) => dist(b, o) < 17));
     const room2 = s.cap - s.pop;
+    if (g2.ops && z && s.bases.length >= 2 && expanding(s)) return;
     const buy = (k) => s.order(k, 1, false);
     if (g2.ops && t >= 95 && t < 315 && !attacking && room2 >= 2) {
       const k = s.race === "T" && vs === "Z" ? "buggy" : p ? "ray" : z ? "mite" : "";
@@ -9572,6 +9577,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       let t = this.now, s = this.style, r = this.race, z = r === "Z", p = r === "P", plan = this.route, b = this.bases.length;
       const c = (k) => this.count(k), done = (k) => this.count(k, true);
       if (expanding(this)) {
+        if (this.game.ops && z) this.ability(false);
         if (this.m >= cost(r, "base").m) this.order("base", 1, false);
         return;
       }

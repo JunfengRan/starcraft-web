@@ -682,6 +682,7 @@ export class Side {
     const c = (k) => this.count(k),
       done = (k) => this.count(k, true)
     if(expanding(this)){
+      if(this.game.ops&&z)this.ability(false)
       if(this.m>=cost(r,'base').m)this.order('base',1,false)
       return
     }
