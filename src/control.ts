@@ -73,3 +73,29 @@ export function patrol(g,s,army){
  }
  if(clearing)for(const u of team)u.target=point.id
 }
+
+// A sweep follows visible creep. Detection is required only after maturation.
+export function clearEdge(g,s){
+ if(s.race==='Z'||g.me.race!=='Z'||g.time%2)return
+ const candidates=s.army.filter(u=>!u.guard&&!u.withdraw&&!u.mode&&!u.cargo&&u.order!=='drop')
+ const team=candidates.filter(u=>['buggy','ray','adept','rifle'].includes(u.kind))
+ if(!team.length)return
+ const eye=candidates.find(u=>['observer','raven'].includes(u.kind))
+ const seen=g.view(s),z=g.me
+ for(const u of team.sort((a,b)=>Number(!!b.patrol)-Number(!!a.patrol))){
+   if(seen.filter(o=>!o.building&&D[o.kind].atk&&!o.mining&&dist(o,u)<10).length>=3)continue
+   const node=seen.find(v=>v.kind==='tumor'&&dist(v,u)<12)
+   if(node){
+     for(const v of team.filter(v=>dist(v,u)<9).slice(0,3)){
+       v.target=node.id;v.clearUntil=g.time+2
+     }
+     g.record('clear',s.id,node.id)
+     return
+   }
+   if(!eye||s.counter?.needs)continue
+   const p={x:u.x+6*s.direction,y:u.y}
+   if(elevation(p.x,p.y,g.terrainId)>elevation(u.x,u.y,g.terrainId)||!rooted(z,p))continue
+   if(dist(eye,p)>8)g.assign([eye],'move',u)
+   return
+ }
+}

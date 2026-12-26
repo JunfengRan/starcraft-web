@@ -83,3 +83,27 @@ for(let map=0;map<3;map++)for(const reverse of [false,true]){
  assert(s.buildings.some(b=>b.kind==='base'&&b.site===site.id))
 }
 console.log('New hatchery starts after creep reaches the third on both sides of all maps')
+{
+ const g=new Game({race:'Z',enemy:'P',map:0,mmr:6000,n:1,style:1,seed:444,workers:false,peer:{n:1,style:1,workers:false}})
+ const s=g.me,q=Object.assign(s.spawn('queen'),{x:22,y:93})
+ const at={x:24,y:93}
+ assert(g.command('ability',{k:'creep',point:at,ids:[q.id]}))
+ const root=s.buildings.at(-1)
+ const unit=Object.assign(g.ai.spawn('ray'),{x:26,y:93,order:'stop',hp:10000})
+ g.look();assert(g.ai.visible.has(root.id))
+ for(let i=0;i<90;i++)g.tick()
+ assert(root.buried&&!g.ai.visible.has(root.id))
+ for(let i=0;i<70;i++)g.tick()
+ const child=s.buildings.at(-1)
+ assert(root.spent&&child!==root&&!child.buried)
+ Object.assign(unit,{x:child.x+3,y:child.y,order:'hold',target:child.id})
+ g.look();assert(g.ai.visible.has(child.id))
+ for(let i=0;i<200;i++)g.tick()
+ assert(child.dead&&root.spent&&s.count('tumor')===1)
+ const base=s.newBuilding('base',3,false);base.end=g.time+.1;g.tick()
+ const pad={x:base.x-10,y:base.y}
+ assert(!s.legal('gate',pad))
+ for(let i=0;i<250;i++)g.tick()
+ assert(s.legal('gate',pad))
+}
+console.log('Vulnerable sprouts, spent parent and gradual expansion coverage passed')

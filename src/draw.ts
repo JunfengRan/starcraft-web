@@ -542,6 +542,11 @@ export class MapView {
         circle(c,0,0,r+1.6,o.boostUntil>g.time?'#1fbaff40':'#69ee8a42',o.boostUntil>g.time?'#5fd7ff':'#68ff93',.28)
       }
       if(o.extraSupply)this.tag('+8',0,-r-2,gold)
+      if(o.sproutUntil>g.time){
+        const fraction=(g.time-o.start)/(o.sproutUntil-o.start)
+        line(c,-1.2,1,1.2,1,'#22122c',.52)
+        line(c,-1.2,1,-1.2+2.4*fraction,1,'#ffdc72',.34)
+      }
       if (o.building && !o.done) {
         let pct = (g.time - o.start) / (o.end - o.start)
         line(c, -r, r + 0.68, -r + 2 * r * pct, r + 0.68, gold, 0.36)

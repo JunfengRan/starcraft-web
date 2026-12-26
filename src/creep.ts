@@ -3,13 +3,16 @@ import {dist} from './rules'
 // Flood from live roots, not through cliffs. Cache by source position and
 // growth stage rather than by tick; seeking backwards also rebuilds the field.
 const cache=new WeakMap()
+export function spreadRadius(s,b){
+ if(b.kind==='base')return b.rootAt==null?16:Math.min(16,4+Math.floor((s.now-b.rootAt)/2))
+ return Math.min(11,2+Math.floor((s.now-b.start)/1.5))
+}
 export function creepField(s){
  const g=s.game,roots=[],prev=cache.get(s)
  if(prev&&prev.step===g.step&&prev.epoch===g.epoch&&prev.buildings===s.buildings)return prev
  for(const b of s.buildings){
    if(b.dead||!b.done)continue
-   if(b.kind==='base')roots.push([b.x,b.y,16])
-   if(b.kind==='tumor')roots.push([b.x,b.y,Math.min(11,2+Math.floor((s.now-b.start)/1.5))])
+   if(b.kind==='base'||b.kind==='tumor')roots.push([b.x,b.y,spreadRadius(s,b)])
  }
  for(const z of g.zones)if(z.owner===s.id&&z.type==='wither'&&z.until>s.now)
    roots.push([z.x,z.y,Math.ceil(z.r*(z.until-s.now)/12)])
@@ -57,13 +60,15 @@ export function reservedForMining(g,p){
 export function seedTumor(s,p){
  const site=[...s.game.sites].sort((a,b)=>dist(a,p)-dist(b,p))[0]
  const b=s.newBuilding('tumor',site.id,true,p)
- Object.assign(b,{buried:true,r:.52,spreadAt:s.now+15})
+ Object.assign(b,{buried:!s.game.strategic,r:.52,spreadAt:s.now+15})
+ if(s.game.strategic)b.sproutUntil=s.now+7
  s.game.record('creep',s.id,b.id,p.x,p.y)
 }
 export function grow(s){
  if(s.race!=='Z')return
  const nodes=s.buildings.filter(b=>b.kind==='tumor'&&!b.dead)
- if(nodes.length>=22)return
+ if(s.game.strategic)for(const b of nodes)if(b.sproutUntil<=s.now)b.buried=true
+ if(nodes.length>=(s.game.strategic?34:22))return
  for(const b of nodes){
    if(b.spreadAt>s.now||b.spent)continue
    // Bud once towards a free edge, preferring routes to mid-map.
@@ -84,7 +89,7 @@ export function grow(s){
      const utility=dx+fresh*2-Math.abs(p.y-58)*.12
      if(utility>score){score=utility;best=p}
    }
-   if(best){b.spent=true;seedTumor(s,best);return}
+   if(best){b.spent=true;seedTumor(s,best);if(!s.game.strategic)return;continue}
    b.spreadAt=s.now+10
  }
 }

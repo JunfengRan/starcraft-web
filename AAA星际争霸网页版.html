@@ -1671,13 +1671,16 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
 
   // src/creep.ts
   var cache = /* @__PURE__ */ new WeakMap();
+  function spreadRadius(s, b) {
+    if (b.kind === "base") return b.rootAt == null ? 16 : Math.min(16, 4 + Math.floor((s.now - b.rootAt) / 2));
+    return Math.min(11, 2 + Math.floor((s.now - b.start) / 1.5));
+  }
   function creepField(s) {
     const g2 = s.game, roots = [], prev = cache.get(s);
     if (prev && prev.step === g2.step && prev.epoch === g2.epoch && prev.buildings === s.buildings) return prev;
     for (const b of s.buildings) {
       if (b.dead || !b.done) continue;
-      if (b.kind === "base") roots.push([b.x, b.y, 16]);
-      if (b.kind === "tumor") roots.push([b.x, b.y, Math.min(11, 2 + Math.floor((s.now - b.start) / 1.5))]);
+      if (b.kind === "base" || b.kind === "tumor") roots.push([b.x, b.y, spreadRadius(s, b)]);
     }
     for (const z of g2.zones) if (z.owner === s.id && z.type === "wither" && z.until > s.now)
       roots.push([z.x, z.y, Math.ceil(z.r * (z.until - s.now) / 12)]);
@@ -1724,13 +1727,17 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function seedTumor(s, p) {
     const site = [...s.game.sites].sort((a, b2) => dist(a, p) - dist(b2, p))[0];
     const b = s.newBuilding("tumor", site.id, true, p);
-    Object.assign(b, { buried: true, r: 0.52, spreadAt: s.now + 15 });
+    Object.assign(b, { buried: !s.game.strategic, r: 0.52, spreadAt: s.now + 15 });
+    if (s.game.strategic) b.sproutUntil = s.now + 7;
     s.game.record("creep", s.id, b.id, p.x, p.y);
   }
   function grow(s) {
     if (s.race !== "Z") return;
     const nodes = s.buildings.filter((b) => b.kind === "tumor" && !b.dead);
-    if (nodes.length >= 22) return;
+    if (s.game.strategic) {
+      for (const b of nodes) if (b.sproutUntil <= s.now) b.buried = true;
+    }
+    if (nodes.length >= (s.game.strategic ? 34 : 22)) return;
     for (const b of nodes) {
       if (b.spreadAt > s.now || b.spent) continue;
       const d = s.direction;
@@ -1753,7 +1760,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (best) {
         b.spent = true;
         seedTumor(s, best);
-        return;
+        if (!s.game.strategic) return;
+        continue;
       }
       b.spreadAt = s.now + 10;
     }
@@ -2701,6 +2709,77 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (best && (score(best) >= 2 || u.hp < u.max * 0.6 || best.kind === "tank")) cast(g2, s, [u], key2, best);
   }
 
+  // src/zerg.ts
+  function watchRoutes(g2, s) {
+    if (s.race !== "Z" || !s.bases.length) return;
+    const d = s.direction, home = s.home, army = s.army;
+    const caps = army.filter((u) => u.kind === "cap" && !u.carry?.length);
+    if (g2.time % 5 === 0) {
+      const posts = [{ x: home.x - 9 * d, y: home.y - 16 * d }, { x: home.x + 17 * d, y: home.y + 11 * d }];
+      for (const i of creepField(s).tiles) {
+        const x = i % 180 + 0.5, y = Math.floor(i / 180) + 0.5;
+        if ((x - 90) * d > -12 || !s.bases.some((b) => dist(b, { x, y }) < 32)) continue;
+        if (!creepField(s).cells[i + d] && posts.every((p) => dist(p, { x, y }) > 15)) posts.push({ x, y });
+      }
+      const threats = g2.view(s).filter((o) => D[o.kind]?.aa || ["turret", "spore", "gun"].includes(o.kind));
+      caps.forEach((u, i) => {
+        const p = posts[i] || s.bases[i % s.bases.length];
+        const unsafe = threats.some((o) => dist(o, p) < 15 || dist(o, u) < 11);
+        const aim = unsafe ? home : { x: clamp(p.x, 3, 177), y: clamp(p.y, 3, 113) };
+        if (dist(u, aim) > 2 && (!u.dest || dist(u.dest, aim) > 2)) g2.assign([u], "move", aim);
+      });
+    }
+    if (!/女王狗|女王一波|虫后一波/.test(s.route.name) || g2.time < 125) return;
+    const queens = army.filter((u) => u.kind === "queen" && !u.guard && !u.expedition);
+    if (queens.length <= s.bases.length) {
+      if (!s.active("queen").length && s.workers >= 22) s.order("queen", 1, false);
+      return;
+    }
+    if (!s.count("lair", true)) {
+      s.order("lair", 1, false);
+      return;
+    }
+    const ship = army.find((u) => u.kind === "transportCap" && u.order !== "drop");
+    if (!ship) {
+      if (!s.active("transportCap").length && !s.total.some((u) => u.kind === "transportCap")) s.order("transportCap", 1, false);
+      return;
+    }
+    const q = queens.find((u) => queens.some((v) => v !== u && dist(v, u) < 12));
+    if (!q) return;
+    if (dist(ship, q) > 5) {
+      g2.assign([ship], "move", q);
+      return;
+    }
+    const escort = army.filter((u) => u.kind === "mite" && !u.guard && dist(ship, u) < 6).slice(0, 6);
+    ship.carry = [q, ...escort];
+    q.expedition = true;
+    for (const v of ship.carry) v.cargo = ship.id;
+    g2.assign([ship], "drop", g2.targetSite(1));
+  }
+  function creepPatrol(g2, s, queens) {
+    const d = s.direction, nodes = s.buildings.filter((b) => b.kind === "tumor");
+    const bases = s.bases.filter((b) => (b.x - 90) * d < -15).slice(1);
+    if (!bases.length) return;
+    for (const [i, u] of queens.entries()) {
+      if (u.guard || u.expedition) continue;
+      u.creepDuty = true;
+      const b = bases[i % bases.length];
+      const threats = g2.view(s).filter((o) => !o.mining && !o.building && D[o.kind].atk && dist(o, b) < 22 && rooted(s, o));
+      if (threats.length) {
+        g2.assign([u], "attack", threats[0]);
+        continue;
+      }
+      const edge = [14, 11, 8, 5].flatMap((x) => [0, -6, 6, -10, 10].map((y) => ({ x: b.x + d * x, y: b.y + d * y })));
+      const point2 = edge.find((p) => rooted(s, p) && !reservedForMining(g2, p) && s.buildings.every((v) => dist(v, p) > (v.kind === "tumor" ? 7 : v.r + 1)));
+      if (point2 && nodes.length < 32 && u.energy >= 25 && dist(u, point2) <= 10) {
+        if (!macroCast(s, "creep", point2, [u.id])) g2.record("queenSpread", s.id, u.id);
+      } else {
+        const post = point2 || { x: b.x + 7 * d, y: b.y };
+        if (dist(u, post) > 5) g2.assign([u], "move", post);
+      }
+    }
+  }
+
   // src/terrain.ts
   var maps = ["暮光高地", "双翼荒原", "碎星峡谷"];
   var positions = [
@@ -3135,6 +3214,31 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       g2.record("patrol", s.id, members.map((u) => u.kind), point2.x, point2.y);
     }
     if (clearing) for (const u of team) u.target = point2.id;
+  }
+  function clearEdge(g2, s) {
+    if (s.race === "Z" || g2.me.race !== "Z" || g2.time % 2) return;
+    const candidates = s.army.filter((u) => !u.guard && !u.withdraw && !u.mode && !u.cargo && u.order !== "drop");
+    const team = candidates.filter((u) => ["buggy", "ray", "adept", "rifle"].includes(u.kind));
+    if (!team.length) return;
+    const eye = candidates.find((u) => ["observer", "raven"].includes(u.kind));
+    const seen = g2.view(s), z = g2.me;
+    for (const u of team.sort((a, b) => Number(!!b.patrol) - Number(!!a.patrol))) {
+      if (seen.filter((o) => !o.building && D[o.kind].atk && !o.mining && dist(o, u) < 10).length >= 3) continue;
+      const node = seen.find((v) => v.kind === "tumor" && dist(v, u) < 12);
+      if (node) {
+        for (const v of team.filter((v2) => dist(v2, u) < 9).slice(0, 3)) {
+          v.target = node.id;
+          v.clearUntil = g2.time + 2;
+        }
+        g2.record("clear", s.id, node.id);
+        return;
+      }
+      if (!eye || s.counter?.needs) continue;
+      const p = { x: u.x + 6 * s.direction, y: u.y };
+      if (elevation(p.x, p.y, g2.terrainId) > elevation(u.x, u.y, g2.terrainId) || !rooted(z, p)) continue;
+      if (dist(eye, p) > 8) g2.assign([eye], "move", u);
+      return;
+    }
   }
 
   // data/openings.json
@@ -3603,6 +3707,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         queens.sort((a, c) => dist(a, b) - dist(c, b));
         const q = queens.shift();
         if (!q || q.guard || q.expedition) continue;
+        if (g2.strategic) q.creepDuty = false;
         if (dist(q, b) > 8) {
           g2.assign([q], g2.ops ? "move" : "attack", b);
           continue;
@@ -3622,7 +3727,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           }
         }
       }
-      if (!attacking && s.workers >= 18 && s.total.filter((u) => u.kind === "queen").length + s.active("queen").length < s.bases.length + (g2.ops && s.workers > 28 ? 1 : 0))
+      if (g2.strategic) creepPatrol(g2, s, queens);
+      if (!attacking && s.workers >= 18 && s.total.filter((u) => u.kind === "queen").length + s.active("queen").length < s.bases.length + (g2.strategic && s.workers >= 28 ? Math.min(4, Math.floor(s.workers / 13)) : g2.ops && s.workers > 28 ? 1 : 0))
         buy("queen");
       if (!attacking && s.bases.length >= 3 && s.workers >= 36 && s.count("gas") < 6) buy("gas");
     }
@@ -4089,54 +4195,6 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     for (const { u } of group) u.kiteUntil = g2.step + 2;
     s.lastKite = g2.step;
     g2.record("kite", s.id, group.length, lead.x, lead.y);
-  }
-
-  // src/zerg.ts
-  function watchRoutes(g2, s) {
-    if (s.race !== "Z" || !s.bases.length) return;
-    const d = s.direction, home = s.home, army = s.army;
-    const caps = army.filter((u) => u.kind === "cap" && !u.carry?.length);
-    if (g2.time % 5 === 0) {
-      const posts = [{ x: home.x - 9 * d, y: home.y - 16 * d }, { x: home.x + 17 * d, y: home.y + 11 * d }];
-      for (const i of creepField(s).tiles) {
-        const x = i % 180 + 0.5, y = Math.floor(i / 180) + 0.5;
-        if ((x - 90) * d > -12 || !s.bases.some((b) => dist(b, { x, y }) < 32)) continue;
-        if (!creepField(s).cells[i + d] && posts.every((p) => dist(p, { x, y }) > 15)) posts.push({ x, y });
-      }
-      const threats = g2.view(s).filter((o) => D[o.kind]?.aa || ["turret", "spore", "gun"].includes(o.kind));
-      caps.forEach((u, i) => {
-        const p = posts[i] || s.bases[i % s.bases.length];
-        const unsafe = threats.some((o) => dist(o, p) < 15 || dist(o, u) < 11);
-        const aim = unsafe ? home : { x: clamp(p.x, 3, 177), y: clamp(p.y, 3, 113) };
-        if (dist(u, aim) > 2 && (!u.dest || dist(u.dest, aim) > 2)) g2.assign([u], "move", aim);
-      });
-    }
-    if (!/女王狗|女王一波|虫后一波/.test(s.route.name) || g2.time < 125) return;
-    const queens = army.filter((u) => u.kind === "queen" && !u.guard && !u.expedition);
-    if (queens.length <= s.bases.length) {
-      if (!s.active("queen").length && s.workers >= 22) s.order("queen", 1, false);
-      return;
-    }
-    if (!s.count("lair", true)) {
-      s.order("lair", 1, false);
-      return;
-    }
-    const ship = army.find((u) => u.kind === "transportCap" && u.order !== "drop");
-    if (!ship) {
-      if (!s.active("transportCap").length && !s.total.some((u) => u.kind === "transportCap")) s.order("transportCap", 1, false);
-      return;
-    }
-    const q = queens.find((u) => queens.some((v) => v !== u && dist(v, u) < 12));
-    if (!q) return;
-    if (dist(ship, q) > 5) {
-      g2.assign([ship], "move", q);
-      return;
-    }
-    const escort = army.filter((u) => u.kind === "mite" && !u.guard && dist(ship, u) < 6).slice(0, 6);
-    ship.carry = [q, ...escort];
-    q.expedition = true;
-    for (const v of ship.carry) v.cargo = ship.id;
-    g2.assign([ship], "drop", g2.targetSite(1));
   }
 
   // src/defense.ts
@@ -9675,8 +9733,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             b.done = true;
             if (b.builder) this.release(b);
             if (!this.bot) this.interrupt(b.kind);
-            if (b.kind === "base" && this.game.strategic) this.redistribute();
-            else if (b.kind === "base") {
+            if (b.kind === "base" && this.game.strategic) {
+              b.rootAt = this.now;
+              this.redistribute();
+            } else if (b.kind === "base") {
               const transfer = this.miners.filter((u) => u.site !== b.site).slice(0, Math.floor(this.miners.length / this.bases.length));
               transfer.forEach((u) => {
                 u.site = b.site;
@@ -10747,7 +10807,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (v.hp <= 0) {
         v.dead = true;
         if (this.ops && s.race === "Z" && v.done && ["base", "tumor"].includes(v.kind)) {
-          this.zones.push({ type: "wither", owner: s.id, x: v.x, y: v.y, r: v.kind === "base" ? 16 : Math.min(11, 2 + (this.time - v.start) / 1.5), start: this.time, until: this.time + 12 });
+          this.zones.push({ type: "wither", owner: s.id, x: v.x, y: v.y, r: this.strategic ? spreadRadius(s, v) : v.kind === "base" ? 16 : Math.min(11, 2 + (this.time - v.start) / 1.5), start: this.time, until: this.time + 12 });
         }
         if (v.building) {
           s.release(v);
@@ -10867,7 +10927,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         if (this.ops && s.bot && u.kind === "queen" && !u.expedition && !u.guard && s.bases.length) {
           const home = s.bases.reduce((a, b) => dist(u, a) < dist(u, b) ? a : b);
-          if (dist(u, home) > 12 && u.order !== "move") this.assign([u], "move", home);
+          if (dist(u, home) > (u.creepDuty ? 22 : 12) && u.order !== "move") this.assign([u], "move", home);
         }
         if (u.order === "drop") {
           if (this.path(u, u.dest, spd) || near(u, u.dest, 6)) {
@@ -11110,6 +11170,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           for (const u of army) {
             if (this.strategic && u.fireMission > this.time) continue;
             if (this.strategic) areaCast(this, a, u, target);
+            if (this.strategic && u.clearUntil > this.time) continue;
             const enemy3 = target.find((x) => !x.air || D[u.kind].aa);
             if (!enemy3 || this.ops && u.kind === "queen" && u.order === "move" && !u.expedition) continue;
             if (u.kind === "ray" && u.hp < u.max * 0.5) cast(this, a, [u], "blink", { x: u.x - 4 * (this.modern ? a.direction : -1), y: u.y + 3 * (this.modern ? a.direction : -1) });
@@ -11155,6 +11216,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     manageBot() {
       if (this.ops) watchRoutes(this, this.ai);
       this.strategy();
+      if (this.strategic) clearEdge(this, this.ai);
       if (this.ops) regroup(this, this.ai);
       if (this.strategic) production(this, this.ai);
       if (this.opt.map != null) recover(this, this.ai);
@@ -12167,6 +12229,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           circle(c, 0, 0, r + 1.6, o.boostUntil > g2.time ? "#1fbaff40" : "#69ee8a42", o.boostUntil > g2.time ? "#5fd7ff" : "#68ff93", 0.28);
         }
         if (o.extraSupply) this.tag("+8", 0, -r - 2, gold);
+        if (o.sproutUntil > g2.time) {
+          const fraction = (g2.time - o.start) / (o.sproutUntil - o.start);
+          line(c, -1.2, 1, 1.2, 1, "#22122c", 0.52);
+          line(c, -1.2, 1, -1.2 + 2.4 * fraction, 1, "#ffdc72", 0.34);
+        }
         if (o.building && !o.done) {
           let pct = (g2.time - o.start) / (o.end - o.start);
           line(c, -r, r + 0.68, -r + 2 * r * pct, r + 0.68, gold, 0.36);

@@ -545,7 +545,7 @@ export class Side {
  if(this.now>=b.end){
  b.done=true
  if(b.builder)this.release(b);if(!this.bot)this.interrupt(b.kind)
- if(b.kind==='base'&&this.game.strategic)this.redistribute()
+ if(b.kind==='base'&&this.game.strategic){b.rootAt=this.now;this.redistribute()}
  else if(b.kind==='base'){const transfer=this.miners.filter(u=>u.site!==b.site).slice(0,Math.floor(this.miners.length/this.bases.length));transfer.forEach(u=>{u.site=b.site;u.x=b.x+this.direction;u.y=b.y})}
  if(!['cap','gas'].includes(b.kind))this.game.note(this.id,cost(this.race,b.kind).name+' · 完工')
  }}

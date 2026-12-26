@@ -3,9 +3,9 @@ import {recon,skirmish} from './recon'
 import {production} from './production'
 import {splash} from './splash'
 import {regroup,disengage,microStep} from './maneuver'
-import {patrol} from './control'
+import {patrol,clearEdge} from './control'
 import {watchRoutes} from './zerg'
-import {rooted,grow,covered} from './creep'
+import {rooted,grow,covered,spreadRadius} from './creep'
 import {defend} from './defense'
 import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
 import {strategyFor,assess,recover} from './adaptation'
@@ -658,7 +658,7 @@ export class Game {
     if(v.hp<=0){
       v.dead=true
       if(this.ops&&s.race==='Z'&&v.done&&['base','tumor'].includes(v.kind)){
-        this.zones.push({type:'wither',owner:s.id,x:v.x,y:v.y,r:v.kind==='base'?16:Math.min(11,2+(this.time-v.start)/1.5),start:this.time,until:this.time+12})
+        this.zones.push({type:'wither',owner:s.id,x:v.x,y:v.y,r:this.strategic?spreadRadius(s,v):v.kind==='base'?16:Math.min(11,2+(this.time-v.start)/1.5),start:this.time,until:this.time+12})
       }
       if(v.building){
         s.release(v)
@@ -737,7 +737,7 @@ export class Game {
       }
       if(this.ops&&s.bot&&u.kind==='queen'&&!u.expedition&&!u.guard&&s.bases.length){
         const home=s.bases.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b)
-        if(dist(u,home)>12&&u.order!=='move')this.assign([u],'move',home)
+        if(dist(u,home)>(u.creepDuty?22:12)&&u.order!=='move')this.assign([u],'move',home)
       }
       if (u.order === 'drop') {
         if (this.path(u, u.dest, spd) || near(u, u.dest, 6)) {
@@ -988,6 +988,7 @@ export class Game {
         for (const u of army) {
           if(this.strategic&&u.fireMission>this.time)continue
           if(this.strategic)areaCast(this,a,u,target)
+          if(this.strategic&&u.clearUntil>this.time)continue
           const enemy = target.find((x) => !x.air || D[u.kind].aa)
           if (!enemy||this.ops&&u.kind==='queen'&&u.order==='move'&&!u.expedition) continue
           if (u.kind==='ray'&&u.hp<u.max*.5)cast(this,a,[u],'blink',{x:u.x-4*(this.modern?a.direction:-1),y:u.y+3*(this.modern?a.direction:-1)})
@@ -1035,6 +1036,7 @@ export class Game {
   manageBot(){
     if(this.ops)watchRoutes(this,this.ai)
     this.strategy()
+    if(this.strategic)clearEdge(this,this.ai)
     if(this.ops)regroup(this,this.ai)
     if(this.strategic)production(this,this.ai)
     if(this.opt.map!=null)recover(this,this.ai)

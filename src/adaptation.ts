@@ -1,3 +1,4 @@
+import {creepPatrol} from './zerg'
 import {scan} from './recon'
 import {matchups} from './control'
 import {book,holdout} from '../data/openings.json'
@@ -151,6 +152,7 @@ export function recover(g,s){
      queens.sort((a,c)=>dist(a,b)-dist(c,b))
      const q=queens.shift()
      if(!q||q.guard||q.expedition)continue
+     if(g.strategic)q.creepDuty=false
      if(dist(q,b)>8){g.assign([q],g.ops?'move':'attack',b);continue}
      if(g.ops&&q.energy>=25){
        // Seed a lane once per mineral line. First injection has priority.
@@ -168,7 +170,8 @@ export function recover(g,s){
        }
      }
    }
-   if(!attacking&&s.workers>=18&&s.total.filter(u=>u.kind==='queen').length+s.active('queen').length<s.bases.length+(g.ops&&s.workers>28?1:0))
+   if(g.strategic)creepPatrol(g,s,queens)
+   if(!attacking&&s.workers>=18&&s.total.filter(u=>u.kind==='queen').length+s.active('queen').length<s.bases.length+(g.strategic&&s.workers>=28?Math.min(4,Math.floor(s.workers/13)):g.ops&&s.workers>28?1:0))
      buy('queen')
    if(!attacking&&s.bases.length>=3&&s.workers>=36&&s.count('gas')<6)buy('gas')
  }
