@@ -83,6 +83,7 @@ export class Side {
    }
    return labels.join(' · ')
  }
+ saving:any=null;reaperOpened=false
  autoWorkers=true
  gasPaused=false
  hellionUntil=0;antiArmorUntil=0;defendUntil=0;defendAir=false;scoutReview=0;scoutIndex=0;lastKite=-100
@@ -318,6 +319,10 @@ export class Side {
  return {from,larvae}
  }
  sourcesFor(k,q){
+ if(this.game.strategic&&this.bot&&['lurker','ravager','bomb'].includes(k)){
+   return this.army.filter(u=>u.kind===morph[k]&&!u.mode&&!u.guard&&!u.patrol&&!u.withdraw)
+     .sort((a,b)=>dist(a,this.home)-dist(b,this.home)).slice(0,1)
+ }
  if(this.game.ops&&morph[k]==='cap'){
    return this.army.filter(u=>u.kind==='cap'&&!u.carry?.length&&(!q.ids?.length||q.ids.includes(u.id)))
      .sort((a,b)=>dist(a,this.home)-dist(b,this.home)).slice(0,1)
@@ -395,6 +400,16 @@ export class Side {
      if(this.race!=='Z'&&D[k].factory===D[detector].factory)return false
      if(this.race==='T'&&k==='stwin')return false
      if(this.count('gate',true)&&D[k].factory&&k!=='worker'&&this.cap-this.pop<=3)return false
+   }
+ }
+ if(!manual&&this.bot&&this.game.strategic){
+   if(k==='jet'&&this.game.sides[1-this.id].race==='T'){
+     const count=k=>this.total.filter(u=>u.kind===k).length+this.active(k).length
+     if(count('jet')>=Math.max(2,Math.min(8,count('tank')+1))&&!this.counter?.heavy)return false
+   }
+   if(this.saving&&this.saving.k!==k&&!['worker','base','gas','cap','gate','queen','observer','overseer','raven'].includes(k)){
+     const d=this.spec(k)
+     if(d.m&&this.m<d.m+this.saving.m||d.g&&this.g<d.g+this.saving.g)return false
    }
  }
  const data=this.check(k,q)

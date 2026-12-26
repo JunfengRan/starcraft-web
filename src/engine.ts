@@ -1,3 +1,4 @@
+import {production} from './production'
 import {splash} from './splash'
 import {regroup,disengage,microStep} from './maneuver'
 import {patrol} from './control'
@@ -1010,6 +1011,7 @@ export class Game {
     if(this.ops)watchRoutes(this,this.ai)
     this.strategy()
     if(this.ops)regroup(this,this.ai)
+    if(this.strategic)production(this,this.ai)
     if(this.opt.map!=null)recover(this,this.ai)
     if(this.step%50===0)this.ai.auto()
     if(this.opt.map!=null&&this.ai.mmr>=6000&&this.ai.pop<200&&this.ai.m+this.ai.g>750){
