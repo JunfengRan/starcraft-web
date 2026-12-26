@@ -10325,6 +10325,19 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     detectors(s) {
       return s.units.concat(s.buildings).filter((b) => !b.dead && !b.cargo && (b.building ? b.done && s.powered(b) && (["turret", "spore"].includes(b.kind) || b.kind === "gun" && s.race === "P") : ["observer", "overseer", "raven"].includes(b.kind)));
     }
+    sightRadius(b) {
+      if (this.strategic && b.kind === "tank") return 10;
+      if (b.mode && ["observer", "overseer"].includes(b.kind)) return 15;
+      return b.scout ? 17 : b.kind === "base" ? 18 : b.building ? 11 : 13;
+    }
+    sightTier(b) {
+      return this.opt.map == null || b.air ? 2 : elevation(b.x, b.y, this.terrainId);
+    }
+    groundVisible(s, p, ours) {
+      if (this.zones.some((z) => z.type === "scan" && z.owner === s.id && z.until > this.time && near(z, p, z.r))) return true;
+      const level = this.sightTier(p);
+      return ours.some((b) => !b.dead && !b.cargo && near(b, p, this.sightRadius(b)) && this.sightTier(b) >= level);
+    }
     look(viewer2) {
       for (const s of this.sides) {
         if (this.modern && viewer2 && s !== viewer2) continue;
@@ -10337,8 +10350,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         const scanned = (o) => scans.some((z) => near(z, o, z.r)) || !this.opt.classic && o.revealedUntil > this.time;
         const vision = [];
         for (const b of ours) {
-          const d = this.strategic && b.kind === "tank" ? 10 : b.mode && (b.kind === "observer" || b.kind === "overseer") ? 15 : b.scout ? 17 : b.kind === "base" ? 18 : b.building ? 11 : 13;
-          const observer = { x: b.x, y: b.y, d, air: b.air };
+          if (this.formation && b.dead) continue;
+          const d = this.sightRadius(b);
+          const observer = { x: b.x, y: b.y, d, level: this.sightTier(b) };
           for (let y = Math.floor((b.y - d) / 24); y <= Math.floor((b.y + d) / 24); y++)
             for (let x = Math.floor((b.x - d) / 24); x <= Math.floor((b.x + d) / 24); x++)
               (vision[16 * (y + 1) + x + 1] ??= []).push(observer);
@@ -10346,8 +10360,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         const visible = (o) => {
           if (scanned(o)) return true;
           const list = vision[16 * (Math.floor(o.y / 24) + 1) + Math.floor(o.x / 24) + 1];
+          const level = o.air ? 0 : this.sightTier(o);
           if (list) {
-            for (const b of list) if (near(b, o, b.d) && (this.opt.map == null || o.air || b.air || elevation(b.x, b.y, this.terrainId) >= elevation(o.x, o.y, this.terrainId))) return true;
+            for (const b of list) if (b.level >= level && near(b, o, b.d)) return true;
           }
           return false;
         };
@@ -11611,6 +11626,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     canvas.height = rows;
     const ctx = canvas.getContext("2d"), out = ctx.createImageData(cols, rows), rgba = out.data;
     const depth = new Uint8Array(cols * rows).fill(100);
+    const tiers = new Uint8Array(cols * rows);
     const hit2 = new Float32Array(cols * rows).fill(-100);
     const tw = texture.width, th = texture.height;
     const tex = texture.getContext("2d").getImageData(0, 0, tw, th).data;
@@ -11635,6 +11651,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         const u = a.u + du * i + eu * j, v = a.v + dv * i + ev * j, z = a.z + dz * i + ez * j;
         const id = x + y * cols, d = v * rise + z * tilt;
         if (d < hit2[id]) continue;
+        tiers[id] = elevation(u, v, map);
         hit2[id] = d;
         depth[id] = Math.round(100 + 10 * z);
         const n = (Math.min(tw - 1, Math.floor(u * tw / W)) + tw * Math.min(th - 1, Math.floor(v * th / H))) * 4;
@@ -11690,7 +11707,21 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       triangle(a, c, d, true);
     }
     ctx.putImageData(out, 0, 0);
-    return { canvas, depth };
+    const masks = [new Path2D(), new Path2D(), new Path2D()];
+    let previous = /* @__PURE__ */ new Map();
+    for (let y = 0; y <= rows; y++) {
+      const active = /* @__PURE__ */ new Map();
+      if (y < rows) for (let x = 0; x < cols; ) {
+        const left = x, tier = tiers[y * cols + x];
+        while (x < cols && tiers[y * cols + x] === tier) x++;
+        const key2 = (tier * cols + left) * (cols + 1) + x;
+        active.set(key2, previous.get(key2) ?? { left, right: x, tier, top: y });
+      }
+      for (const [key2, r] of previous) if (!active.has(key2))
+        masks[r.tier].rect(r.left / px, r.top / px, (r.right - r.left) / px, (y - r.top) / px);
+      previous = active;
+    }
+    return { canvas, depth, masks };
   }
 
   // src/draw.ts
@@ -12190,25 +12221,29 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         for (const a of g2.sides) if (a.race === "Z" && (s === a || this.view === 2)) paintCreep(c, a, project2, true);
       }
       if (!mini2) {
-        c.save();
-        c.beginPath();
-        for (let u of yours) {
-          let r = g2.strategic && u.kind === "tank" ? 10 : u.scout ? 17 : u.kind === "base" ? 18 : u.building ? 11 : 13;
-          const p = project2(u);
-          c.moveTo(p.x + r, p.y);
-          c.ellipse(p.x, p.y, r, r * plane, 0, 0, TAU);
+        const full = this.view === 2;
+        const masks = angled && !full ? surface.masks : [null];
+        const eyes = yours.filter((u) => !u.dead).map((u) => ({ p: project2(u), r: g2.sightRadius(u), level: g2.sightTier(u) }));
+        for (const z of g2.zones) if (z.owner === s.id && z.type === "scan" && z.until > g2.time)
+          eyes.push({ p: project2(z), r: z.r, level: 2 });
+        for (const [level, mask] of masks.entries()) {
+          c.save();
+          if (!full) {
+            c.beginPath();
+            for (const eye of eyes) if (eye.level >= level) {
+              const { p, r } = eye;
+              c.moveTo(p.x + r, p.y);
+              c.ellipse(p.x, p.y, r, r * plane, 0, 0, TAU);
+            }
+            c.clip();
+            if (mask) c.clip(mask);
+          }
+          c.drawImage(world, 0, 0, W, H);
+          if (g2.ops) {
+            for (const a of g2.sides) if (a.race === "Z") paintCreep(c, a, project2, false);
+          }
+          c.restore();
         }
-        for (const z of g2.zones) if (z.owner === s.id && z.type === "scan") {
-          const p = project2(z);
-          c.moveTo(p.x + z.r, p.y);
-          c.ellipse(p.x, p.y, z.r, z.r * plane, 0, 0, TAU);
-        }
-        if (this.view !== 2) c.clip();
-        c.drawImage(world, 0, 0, W, H);
-        if (g2.ops) {
-          for (const a of g2.sides) if (a.race === "Z") paintCreep(c, a, project2, false);
-        }
-        c.restore();
         if (!g2.ops && s.race === "Z") for (const b of s.bases) ring(b, 16, "#a14ddd21", "#cc87ec66", 0.14);
         for (const z of g2.zones) if (z.owner === s.id || this.view === 2) {
           if (z.type === "creep") ring(z, z.r, "#a14ddd34", "#cc87ec99", 0.17);
@@ -12324,11 +12359,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           this.tag("建造 #" + u.id, project2(u).x, project2(u).y + Math.max(3, 28 / S), gold);
         }
       }
-      for (const z of g2.zones) if (!mini2 && !["scan", "creep", "wither"].includes(z.type) && (this.view === 2 || z.owner === s.id || yours.some((u) => dist(u, z) < 10))) {
+      for (const z of g2.zones) if (!mini2 && !["scan", "creep", "wither"].includes(z.type) && (this.view === 2 || z.owner === s.id || g2.groundVisible(s, z, yours))) {
         ring(z, z.r, g2.time < z.start ? "#faba3422" : "#927aff65", z.owner ? "#ff9673" : "#ab9aff", 0.16);
       }
       for (let shot of g2.shots.concat(g2.missiles)) {
-        if (mini2 || this.view !== 2 && shot.owner !== s.id && !yours.some((u) => dist(u, shot) < 12)) continue;
+        if (mini2 || this.view !== 2 && shot.owner !== s.id && !g2.groundVisible(s, shot, yours)) continue;
         const origin = project2({ ...shot, air: D[shot.kind]?.air });
         const end = shot.boom ? origin : project2({ x: shot.X, y: shot.Y });
         const p = { ...shot, ...origin, X: end.x, Y: end.y };

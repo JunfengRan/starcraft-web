@@ -207,6 +207,19 @@ export class Game {
       (b.building?b.done&&s.powered(b)&&(['turret','spore'].includes(b.kind)||b.kind==='gun'&&s.race==='P'):
       ['observer','overseer','raven'].includes(b.kind)))
   }
+  sightRadius(b){
+    if(this.strategic&&b.kind==='tank')return 10
+    if(b.mode&&['observer','overseer'].includes(b.kind))return 15
+    return b.scout?17:b.kind==='base'?18:b.building?11:13
+  }
+  sightTier(b){
+    return this.opt.map==null||b.air?2:elevation(b.x,b.y,this.terrainId)
+  }
+  groundVisible(s,p,ours){
+    if(this.zones.some(z=>z.type==='scan'&&z.owner===s.id&&z.until>this.time&&near(z,p,z.r)))return true
+    const level=this.sightTier(p)
+    return ours.some(b=>!b.dead&&!b.cargo&&near(b,p,this.sightRadius(b))&&this.sightTier(b)>=level)
+  }
   look(viewer?:Side) {
     for (const s of this.sides) {
       if(this.modern&&viewer&&s!==viewer)continue
@@ -223,8 +236,9 @@ export class Game {
       // exact circle and elevation tests still decide every positive hit.
       const vision:any[][]=[]
       for(const b of ours){
-        const d=this.strategic&&b.kind==='tank'?10:b.mode&&(b.kind==='observer'||b.kind==='overseer')?15:b.scout?17:b.kind==='base'?18:b.building?11:13
-        const observer={x:b.x,y:b.y,d,air:b.air}
+        if(this.formation&&b.dead)continue
+        const d=this.sightRadius(b)
+        const observer={x:b.x,y:b.y,d,level:this.sightTier(b)}
         for(let y=Math.floor((b.y-d)/24);y<=Math.floor((b.y+d)/24);y++)
           for(let x=Math.floor((b.x-d)/24);x<=Math.floor((b.x+d)/24);x++)
             (vision[16*(y+1)+x+1]??=[]).push(observer)
@@ -232,8 +246,8 @@ export class Game {
       const visible = o => {
         if(scanned(o))return true
         const list=vision[16*(Math.floor(o.y/24)+1)+Math.floor(o.x/24)+1]
-        if(list)for(const b of list)if(near(b,o,b.d)&&(this.opt.map==null||o.air||b.air||
-          elevation(b.x,b.y,this.terrainId)>=elevation(o.x,o.y,this.terrainId)))return true
+        const level=o.air?0:this.sightTier(o)
+        if(list)for(const b of list)if(b.level>=level&&near(b,o,b.d))return true
         return false
       }
       for (const o of others) {

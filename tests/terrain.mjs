@@ -48,3 +48,21 @@ for(let map=0;map<3;map++)for(const reverse of [false,true]){
  }
 }
 console.log('Rock targeting from both main bases and passage after destruction passed')
+// The uphill boundary applies to both seats, including the source of enemy effects.
+for(const map of [0,1,2])for(const reverse of [false,true]){
+ const g=new Game({...options,map,reverse})
+ const s=g.me,mirror=(x,y)=>reverse?{x:180-x,y:116-y}:{x,y}
+ const below=Object.assign(s.spawn('rifle'),mirror(54,78))
+ const above=Object.assign(g.ai.spawn('blade'),mirror(49,78))
+ const visible=()=>{
+   g.look()
+   assert(g.ai.visible.has(below.id))
+   assert.equal(g.groundVisible(s,above,[below]),s.visible.has(above.id))
+   return s.visible.has(above.id)
+ }
+ assert(!visible())
+ below.air=true;assert(visible())
+ below.air=false;assert(!visible())
+ g.zones.push({...mirror(49,78),owner:s.id,type:'scan',r:13,until:1})
+ assert(visible());g.step=10;assert(!visible())
+}

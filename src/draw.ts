@@ -469,18 +469,27 @@ export class MapView {
     const yours = s.buildings.concat(s.units.filter((u) => !u.cargo))
     if(mini&&g.ops)for(const a of g.sides)if(a.race==='Z'&&(s===a||this.view===2))paintCreep(c,a,project,true)
     if (!mini) {
-      c.save()
-      c.beginPath()
-      for (let u of yours) {
-        let r = g.strategic&&u.kind==='tank'?10:u.scout ? 17 : u.kind === 'base' ? 18 : u.building ? 11 : 13
-        const p=project(u)
-        c.moveTo(p.x+r,p.y);c.ellipse(p.x,p.y,r,r*plane,0,0,TAU)
+      // A lower observer's circle cannot light up a higher plateau or its creep.
+      const full=this.view===2
+      const masks=angled&&!full?surface.masks:[null]
+      const eyes=yours.filter(u=>!u.dead).map(u=>({p:project(u),r:g.sightRadius(u),level:g.sightTier(u)}))
+      for(const z of g.zones)if(z.owner===s.id&&z.type==='scan'&&z.until>g.time)
+        eyes.push({p:project(z),r:z.r,level:2})
+      for(const [level,mask] of masks.entries()){
+        c.save()
+        if(!full){
+          c.beginPath()
+          for(const eye of eyes)if(eye.level>=level){
+            const {p,r}=eye
+            c.moveTo(p.x+r,p.y);c.ellipse(p.x,p.y,r,r*plane,0,0,TAU)
+          }
+          c.clip()
+          if(mask)c.clip(mask)
+        }
+        c.drawImage(world,0,0,W,H)
+        if(g.ops)for(const a of g.sides)if(a.race==='Z')paintCreep(c,a,project,false)
+        c.restore()
       }
-      for(const z of g.zones)if(z.owner===s.id&&z.type==='scan'){const p=project(z);c.moveTo(p.x+z.r,p.y);c.ellipse(p.x,p.y,z.r,z.r*plane,0,0,TAU)}
-      if(this.view!==2)c.clip()
-      c.drawImage(world, 0, 0, W, H)
-      if(g.ops)for(const a of g.sides)if(a.race==='Z')paintCreep(c,a,project,false)
-      c.restore()
       if(!g.ops&&s.race==='Z')for(const b of s.bases)ring(b,16,'#a14ddd21','#cc87ec66',.14)
       for(const z of g.zones)if(z.owner===s.id||this.view===2){
         if(z.type==='creep')ring(z,z.r,'#a14ddd34','#cc87ec99',.17)
@@ -596,11 +605,11 @@ export class MapView {
         this.tag('建造 #'+u.id,project(u).x,project(u).y+Math.max(3,28/S),gold)
       }
     }
-    for(const z of g.zones)if(!mini&&!['scan','creep','wither'].includes(z.type)&&(this.view===2||z.owner===s.id||yours.some(u=>dist(u,z)<10))){
+    for(const z of g.zones)if(!mini&&!['scan','creep','wither'].includes(z.type)&&(this.view===2||z.owner===s.id||g.groundVisible(s,z,yours))){
       ring(z,z.r,g.time<z.start?'#faba3422':'#927aff65',z.owner?'#ff9673':'#ab9aff',.16)
     }
     for (let shot of g.shots.concat(g.missiles)) {
-      if(mini||this.view!==2&&shot.owner!==s.id&&!yours.some(u=>dist(u,shot)<12))continue
+      if(mini||this.view!==2&&shot.owner!==s.id&&!g.groundVisible(s,shot,yours))continue
       const origin=project({...shot,air:D[shot.kind]?.air})
       const end=shot.boom?origin:project({x:shot.X,y:shot.Y})
       const p={...shot,...origin,X:end.x,Y:end.y}

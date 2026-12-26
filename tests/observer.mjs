@@ -30,6 +30,27 @@ try{
   assert((await p.locator('#commands .members').innerHTML()).includes('Z/worker'))
   await p.locator('[data-a="view 0"]').click()
   assert.equal(await p.locator('.reviewSide').count(),0)
+  // A low scout must not brighten the plateau, even though its projected
+  // sight circle reaches the sample. Compare live pixels with and without sight.
+  const brightness=await p.evaluate(()=>{
+   const {main,g}=inspector(),point={x:47,y:76}
+   const sample=()=>{
+    main.draw(g,0)
+    const {x,y}=main.screen(point)
+    const rgb=main.c.getImageData(Math.round(x),Math.round(y),1,1).data
+    return rgb[0]+rgb[1]+rgb[2]
+   }
+   const fog=sample()
+   const u=Object.assign(g.me.spawn('rifle'),{x:54,y:76})
+   const low=sample()
+   u.air=true
+   const air=sample()
+   u.air=false
+   g.zones.push({...point,type:'scan',owner:g.me.id,r:13,until:g.time+12})
+   return {fog,low,air,scan:sample()}
+  })
+  assert.equal(brightness.fog,brightness.low)
+  assert(brightness.air>brightness.low&&brightness.scan>brightness.low,JSON.stringify(brightness))
   assert.deepEqual(errors,[])
   await p.close()
  }

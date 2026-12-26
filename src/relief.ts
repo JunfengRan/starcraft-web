@@ -1,5 +1,5 @@
 import {clamp,W,H} from './rules'
-import {ground,bridges,terraceHeight,bank} from './terrain'
+import {elevation,ground,bridges,terraceHeight,bank} from './terrain'
 
 // A tilted camera looking north. Depth narrows the far end of the table.
 // Z is in map units. The same function projects terrain, effects and hitboxes.
@@ -38,6 +38,7 @@ export function relief(texture:HTMLCanvasElement,map:number){
  canvas.width=cols;canvas.height=rows
  const ctx=canvas.getContext('2d'),out=ctx.createImageData(cols,rows),rgba=out.data
  const depth=new Uint8Array(cols*rows).fill(100)
+ const tiers=new Uint8Array(cols*rows)
  const hit=new Float32Array(cols*rows).fill(-100)
  const tw=texture.width,th=texture.height
  const tex=texture.getContext('2d').getImageData(0,0,tw,th).data
@@ -62,6 +63,7 @@ export function relief(texture:HTMLCanvasElement,map:number){
      const u=a.u+du*i+eu*j,v=a.v+dv*i+ev*j,z=a.z+dz*i+ez*j
      const id=x+y*cols,d=v*rise+z*tilt
      if(d<hit[id])continue
+     tiers[id]=elevation(u,v,map)
      hit[id]=d;depth[id]=Math.round(100+10*z)
      const n=(Math.min(tw-1,Math.floor(u*tw/W))+tw*Math.min(th-1,Math.floor(v*th/H)))*4
      const l=clamp(.66+.59*light+z*.035,.32,1.52)
@@ -100,5 +102,21 @@ export function relief(texture:HTMLCanvasElement,map:number){
    triangle(a,b,c,true);triangle(a,c,d,true)
  }
  ctx.putImageData(out,0,0)
- return {canvas,depth}
+ // Use the frontmost mesh triangle, including at the lip of a cliff.
+ // Merge adjacent scanlines so clipping does not require per-frame pixel reads.
+ const masks=[new Path2D(),new Path2D(),new Path2D()]
+ let previous=new Map()
+ for(let y=0;y<=rows;y++){
+   const active=new Map()
+   if(y<rows)for(let x=0;x<cols;){
+     const left=x,tier=tiers[y*cols+x]
+     while(x<cols&&tiers[y*cols+x]===tier)x++
+     const key=(tier*cols+left)*(cols+1)+x
+     active.set(key,previous.get(key)??{left,right:x,tier,top:y})
+   }
+   for(const [key,r] of previous)if(!active.has(key))
+     masks[r.tier].rect(r.left/px,r.top/px,(r.right-r.left)/px,(y-r.top)/px)
+   previous=active
+ }
+ return {canvas,depth,masks}
 }
