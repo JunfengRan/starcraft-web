@@ -17,6 +17,10 @@ export const bridges=[
  [[18,10],[58,2],[98,10]],
  [[10,4],[40,3],[58,5],[76,3],[106,4]],
  [[21,2],[58,5],[95,2]],[[16,7],[39,5],[58,1],[77,5],[100,7]],[[21,4],[40,3],[58,2],[76,3],[95,4]]]
+export function mineralPatch(site,i){
+ const a=(i-3.5)*.24+(site.id<7?Math.PI:0)
+ return {x:site.x+8.3*Math.cos(a),y:site.y+8.3*Math.sin(a)}
+}
 export const footprint=k=>k==='base'?5:['cap','turret','battery','spore','sensor','gas'].includes(k)||D[k]?.addon?2:3
 export const reflect=(p,id)=>id?{x:180-p.x,y:116-p.y}:p
 // Coordinates are mirrored around the map centre. A ramp is an opening

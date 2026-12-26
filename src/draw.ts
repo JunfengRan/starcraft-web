@@ -1,3 +1,4 @@
+import {mineralPatch} from './terrain'
 import {relief,at,inverse,tilt} from './relief'
 import {loaded,portrait} from './art'
 import {sitesFor,ground,elevation,bridges,bank,ramps,footprint,problem,snap,attachment} from './terrain'
@@ -314,9 +315,7 @@ function terrain(map?:number) {
     hex(c, x, y, 5.7, '#35445466', '#93aabb55')
     circle(c, x, y, 4.8, '', '#172536', 0.58)
     for (let i = 0; i < 8; i++) {
-      let a = (i - 3.5) * 0.24 + (p.id < 7 ? Math.PI : 0)
-      const X = x + 8.3 * Math.cos(a),
-        Y = y + 8.3 * Math.sin(a)
+      const {x:X,y:Y}=mineralPatch(p,i)
       aura(c, X, Y, 3.6, '#149dff55')
       portrait(c,'U','mineral',X,Y,3.9)
     }
@@ -494,6 +493,10 @@ export class MapView {
       }
       portrait(c,g.sides[o.owner].race,o.stage||o.kind,0,0,width,o.mode,o.owner===s.id?"#42ff8f":"#ff4747")
       c.restore()
+      if(o.mining&&o.load){
+        const color=o.load==='gas'?'#8bff68':'#63dfff'
+        circle(c,-Math.cos(o.angle)*width*.45,-width*.32,width*.22,color,'#06233e',.09)
+      }
       if(o.owner===s.id&&s.isWarpGate(o))line(c,-r,-r,r,-r,o.cool>g.time?'#ffc947':'#72ffab',1.7/S)
       if(o.building&&o.mules?.length)portrait(c,'T','mule',-5,-1,4)
       if(o.boostUntil>g.time||o.injectAt>g.time){

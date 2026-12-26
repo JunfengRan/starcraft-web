@@ -40,6 +40,7 @@ export type Options = {
   classic?: boolean
   previousTerrain?:boolean
   priorBalance?:boolean
+  priorField?:boolean
   priorOrders?:boolean
   sparring?:{seed:number,route?:number,opening?:number}
   opening?:number
@@ -158,6 +159,7 @@ export class Game {
     this.seat(id)
     try{return fn()}finally{this.seat(old)}
   }
+  get fieldRules(){return this.modern&&!this.opt.priorField}
   get modern(){return this.opt.map!=null&&!this.opt.priorBalance}
   get assisted(){return this.me.id?this.opt.peer?.assist:this.opt.assist}
   get time() {

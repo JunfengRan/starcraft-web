@@ -1,4 +1,4 @@
-import {automatic,footprint,problem,ground} from './terrain'
+import {mineralPatch,automatic,footprint,problem,ground} from './terrain'
 import {pivot,expanding} from './adaptation'
 import {onCreep,macroCast,boostable} from './macro'
 import {D,tech,cost,roster,dist,clamp,blocked,error,sum,value,arms,morph,warp,evolve,units,buildings,upgrades,abilities} from './rules'
@@ -63,9 +63,45 @@ export class Side {
  return {m,gas,total:m+3*gas}
  }
  get strength(){return sum(this.total,u=>u.kind==='cap'?0:value(u.kind))+sum(this.jobs,j=>j.pop&&j.end<=this.now+10?value(j.k):0)}
+ gasSlots(b,n){
+  const wells=this.gasPaused?[]:this.buildings.filter(x=>x.kind==='gas'&&x.done&&!x.dead&&x.site===b.site&&x.stock>0)
+  return {wells,gas:Math.min(wells.length*3,Math.floor(n*.32))}
+ }
+ // The same gas allocation drives income and the individual trips. Motion
+ // runs on simulation ticks so selection, combat and replay see the same SCVs.
+ harvest(){
+  const miners=this.miners
+  for(const b of this.bases){
+   const team=miners.filter(u=>u.site===b.site)
+   const {wells,gas}=this.gasSlots(b,team.length)
+   team.forEach((u,i)=>{
+    if(u.stun>this.now)return
+    const well=i<gas?wells[Math.floor(i/3)]:null
+    const slot=well?i%3:(i-gas)%8
+    const key=b.id+':'+(well?.id||0)+':'+slot
+    if(u.trip!==key){
+      u.trip=key;u.nav=null;u.load=null;u.collect=0
+    }
+    if(!well&&b.stock<=0&&!u.load)return
+    const patch=well||mineralPatch(this.game.sites[b.site],slot)
+    const dx=patch.x-b.x,dy=patch.y-b.y
+    const extent=Math.max(Math.abs(dx),Math.abs(dy))
+    const offset=well?(slot-1)*.65:0
+    const fraction=u.load?3.55/extent:1-(well?1.65:.85)/extent
+    const goal={x:b.x+dx*fraction+offset,y:b.y+dy*fraction}
+    if(dist(u,goal)>.15){
+      this.game.move(u,goal,D.worker.speed*.1)
+    }else if(u.load){
+      u.load=null;u.nav=null
+    }else if(++u.collect>=9+(i%5)){
+      u.load=well?'gas':'mineral';u.collect=0;u.nav=null
+    }
+   })
+  }
+ }
  yields(b){
   const n=this.miners.filter(u=>u.site===b.site).length
-  const gas=this.gasPaused?0:Math.min(this.buildings.filter(x=>x.kind==='gas'&&x.done&&x.site===b.site&&x.stock>0).length*3,Math.floor(n*.32)),w=n-gas
+  const {gas}=this.gasSlots(b,n),w=n-gas
   return [Math.min(Math.max(0,b.stock),Math.min(w,16)*.94+clamp(w-16,0,8)*.37+(this.mule>this.now&&this.home===b?3.6:0)+(b.mules?.length||0)*3.6),gas*.87]
  }
  get rate(){return this.bases.reduce((a,b)=>{let [m,g]=this.yields(b);return [a[0]+m,a[1]+g]},[0,0])}
@@ -358,6 +394,7 @@ export class Side {
  }
  }
  tick(){
+ if(this.game.fieldRules)this.harvest()
  if(!this.game.legacy)for(const b of this.bases){
    if(this.race==='P'||b.stage==='orbital')b.energy=Math.min(200,b.energy+.07875)
    if(b.mules)b.mules=b.mules.filter(end=>end>this.now)
