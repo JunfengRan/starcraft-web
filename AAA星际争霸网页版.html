@@ -2692,7 +2692,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     for (let i = 0; i < (worker ? 65 : s.game.fieldRules ? 400 : 260); i++) {
       const a = i * 2.4 + (reverse ? 0 : s.spawnSide) * Math.PI, r = (worker ? 2.5 : 5) + Math.floor(i / 16);
       const p = reflect(snap(k, { x: o.x + r * Math.cos(a), y: o.y + r * Math.sin(a) }), reverse);
-      if (s.game.fieldRules && !planned(s, k, p)) continue;
+      if (s.game.fieldRules) {
+        const origin = worker || v;
+        if (elevation(p.x, p.y, s.game.terrainId) !== elevation(origin.x, origin.y, s.game.terrainId) || !planned(s, k, p)) continue;
+      }
       if (problem(s, k, p)) continue;
       if (roomForAddon(s, k)) {
         const a2 = attachment(s, p);
@@ -2813,7 +2816,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     let m = u.nav;
     if (!m || m.epoch !== g2.epoch || dist(m, q) > 2 || m.expires <= g2.step) {
       const d = dist(u, q), n = Math.ceil(d);
-      if (d < 4) {
+      if (d < 4 && !(g2.fieldRules && u.mining)) {
         u.nav = null;
         return q;
       }
@@ -3312,7 +3315,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (s.count("gate", true) && s.bases.length >= 2 && s.count("gun") < 5) {
         const b = s.bases[1];
         const point2 = { x: b.x + s.direction * 8, y: b.y + s.direction * (s.count("gun") - 2) * 3 };
-        s.order("gun", 1, false, false, { site: b.site, explicit: true, point: point2 });
+        s.order("gun", 1, false, false, { site: b.site, explicit: true, point: g2.fieldRules ? void 0 : point2 });
       }
     }
     if (g2.modern && g2.opt.map === 1 && z && vs === "P" && !attacking && t >= 135 && t < 500 && count < Math.min(66, target) && s.active("worker").length < 4 && s.m >= 50) buy("worker");
@@ -8676,6 +8679,19 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             if (k === "base" && this.buildings.some((b) => !b.air && b.site === site && b.kind === "base")) return { wait: "矿区已有基地" };
             if (q.point && worker && dist(worker, q.point) > 10) return { wait: "农民距离过远" };
             at2 = q.point || automatic(this, k, site, worker, q.explicit, null);
+            if (!at2 && this.game.fieldRules && !worker && !q.explicit && !["base", "gas"].includes(k)) {
+              for (const other of this.bases) {
+                if (other.site === site) continue;
+                const local = this.miners.find((u) => u.site === other.site);
+                if (!local) continue;
+                at2 = automatic(this, k, other.site, null, true, null);
+                if (at2) {
+                  site = other.site;
+                  builder = local;
+                  break;
+                }
+              }
+            }
             if (!at2) return { wait: "没有合适位置" };
             const why = problem(this, k, at2);
             if (why) return { wait: why };

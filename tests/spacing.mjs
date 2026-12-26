@@ -27,3 +27,16 @@ for(const race of 'TZP')for(const map of [0,1,2])for(const reverse of [true,fals
  assert.equal(visited.size,s.miners.length)
 }
 console.log('建筑间距、密集建造后矿区通路与采集通过')
+// An SCV returning from the back of a refinery must navigate both corners,
+// even when the harvest target is less than four tiles away.
+{
+ const g=new Game({race:'T',enemy:'Z',map:0,mmr:6500,style:1,n:1,seed:42,reverse:true})
+ const s=g.me
+ const b=s.newBuilding('base',9,true)
+ const well=s.newBuilding('gas',9,true,{x:b.x,y:b.y+8})
+ for(const u of s.miners)u.site=9
+ const scv=s.miners[1]
+ Object.assign(scv,{x:well.x-1.62,y:well.y-.5})
+ for(let i=0;i<60&&!scv.load;i++){g.step++;s.harvest()}
+ assert.equal(scv.load,'gas')
+}

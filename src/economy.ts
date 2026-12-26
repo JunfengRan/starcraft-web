@@ -324,6 +324,17 @@ export class Side {
    if(k==='base'&&this.buildings.some(b=>!b.air&&b.site===site&&b.kind==='base'))return {wait:'矿区已有基地'}
    if(q.point&&worker&&dist(worker,q.point)>10)return {wait:'农民距离过远'}
    at=q.point||automatic(this,k,site,worker,q.explicit,null)
+   // An automatic order may overflow onto a developed expansion, but
+   // never move a player's explicit site or a worker's field construction.
+   if(!at&&this.game.fieldRules&&!worker&&!q.explicit&&!['base','gas'].includes(k)){
+     for(const other of this.bases){
+       if(other.site===site)continue
+       const local=this.miners.find(u=>u.site===other.site)
+       if(!local)continue
+       at=automatic(this,k,other.site,null,true,null)
+       if(at){site=other.site;builder=local;break}
+     }
+   }
    if(!at)return {wait:'没有合适位置'}
    const why=problem(this,k,at)
    if(why)return {wait:why}

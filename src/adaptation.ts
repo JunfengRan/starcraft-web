@@ -146,7 +146,7 @@ export function recover(g,s){
    if(s.count('gate',true)&&s.bases.length>=2&&s.count('gun')<5){
      const b=s.bases[1]
      const point={x:b.x+s.direction*8,y:b.y+s.direction*(s.count('gun')-2)*3}
-     s.order('gun',1,false,false,{site:b.site,explicit:true,point})
+     s.order('gun',1,false,false,{site:b.site,explicit:true,point:g.fieldRules?undefined:point})
    }
  }
  // On Twin Wings the third can lose its workers to the side entrance.

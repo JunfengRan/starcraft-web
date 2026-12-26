@@ -173,7 +173,10 @@ export function automatic(s,k,site,worker,explicit,host){
  for(let i=0;i<(worker?65:s.game.fieldRules?400:260);i++){
   const a=i*2.4+(reverse?0:s.spawnSide)*Math.PI,r=(worker?2.5:5)+Math.floor(i/16)
   const p=reflect(snap(k,{x:o.x+r*Math.cos(a),y:o.y+r*Math.sin(a)}),reverse)
-  if(s.game.fieldRules&&!planned(s,k,p))continue
+  if(s.game.fieldRules){
+    const origin=worker||v
+    if(elevation(p.x,p.y,s.game.terrainId)!==elevation(origin.x,origin.y,s.game.terrainId)||!planned(s,k,p))continue
+  }
   if(problem(s,k,p))continue
   if(roomForAddon(s,k)){
     const a=attachment(s,p)
@@ -280,7 +283,7 @@ export function steer(g,u,q){
  let m=u.nav
  if(!m||m.epoch!==g.epoch||dist(m,q)>2||m.expires<=g.step){
    const d=dist(u,q),n=Math.ceil(d)
-   if(d<4){u.nav=null;return q}
+   if(d<4&&!(g.fieldRules&&u.mining)){u.nav=null;return q}
    let path=[]
    for(let i=1;i<=n;i++)if(!free(cells,u.x+(q.x-u.x)*i/n,u.y+(q.y-u.y)*i/n,r,jump)){
      path=route(g,u,q);break
