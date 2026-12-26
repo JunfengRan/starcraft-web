@@ -46,6 +46,7 @@ export type Options = {
   classic?: boolean
   previousTerrain?:boolean
   priorBalance?:boolean
+  priorStrategy?:boolean
   priorOps?:boolean
   priorField?:boolean
   priorOrders?:boolean
@@ -166,6 +167,7 @@ export class Game {
     this.seat(id)
     try{return fn()}finally{this.seat(old)}
   }
+  get strategic(){return this.ops&&!this.opt.priorStrategy}
   get ops(){return this.fieldRules&&!this.opt.priorOps}
   get fieldRules(){return this.modern&&!this.opt.priorField}
   get modern(){return this.opt.map!=null&&!this.opt.priorBalance}

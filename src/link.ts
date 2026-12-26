@@ -1,6 +1,6 @@
 import {Game,elo} from './engine'
 import {validate,tape,VERSION} from './replay'
-const protocol='outpost-3d.5'
+const protocol='outpost-3d.6'
 type Entry=[number,string,any,number]
 const encode=o=>btoa(JSON.stringify(o))
 function check(p){

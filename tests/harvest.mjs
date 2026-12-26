@@ -28,3 +28,19 @@ for(let i=0;i<120;i++)g.tick()
 g.command("quit");const a=tape(g);a.version='rift-3.3';delete a.opt.priorField
 assert.equal(new Viewer(a).seek(g.step).me.units[11].x,x)
 console.log('采矿、采气、拉农民与旧版回放通过')
+for(const race of 'TZP'){
+ const g=new Game({race,enemy:'P',map:0,mmr:6000,bot:6000,n:2,seed:222,style:1})
+ const s=g.me
+ const second=s.newBuilding('base',1,true),third=s.newBuilding('base',3,true)
+ s.redistribute()
+ assert.equal(s.yields(third)[0],0)
+ assert.equal(s.miners.filter(u=>u.commute).length,8)
+ for(let i=0;i<250;i++){g.step++;s.tick()}
+ for(const b of s.bases)assert(s.yields(b)[0]>0)
+ second.dead=true
+ for(let i=0;i<260;i++){g.step++;s.tick()}
+ assert(s.miners.every(u=>!u.commute&&u.site!==1))
+ const [pull]=s.pull(0,1)
+ s.redistribute()
+ assert(!pull.mining)
+}

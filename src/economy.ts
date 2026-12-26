@@ -123,10 +123,37 @@ export class Side {
  }
  // The same gas allocation drives income and the individual trips. Motion
  // runs on simulation ticks so selection, combat and replay see the same SCVs.
+ // Treat incoming workers as reserved slots, never as earned income.
+ redistribute(){
+   const miners=this.miners
+   const rows=this.bases.map(b=>({b,team:miners.filter(u=>u.site===b.site),
+     active:b.stock>0||this.gasSlots(b,20).wells.length>0}))
+   const live=rows.filter(r=>r.active)
+   if(!live.length)return
+   const transfer=(u,r)=>{
+     Object.assign(u,{site:r.b.site,commute:true,nav:null,trip:null,load:null})
+     r.team.push(u)
+   }
+   const least=()=>live.reduce((a,b)=>a.team.length<=b.team.length?a:b)
+   for(const u of miners)if(!live.some(r=>r.b.site===u.site))transfer(u,least())
+   if(live.length<2)return
+   for(let i=0;i<miners.length;i++){
+     const to=least(),from=live.reduce((a,b)=>a.team.length>b.team.length?a:b)
+     if(from.team.length-to.team.length<2)break
+     const u=from.team.filter(v=>!v.commute).sort((a,b)=>Number(!!a.load)-Number(!!b.load)||dist(a,to.b)-dist(b,to.b))[0]
+     if(!u)break
+     from.team.splice(from.team.indexOf(u),1);transfer(u,to)
+   }
+ }
  harvest(){
   const miners=this.miners
   for(const b of this.bases){
-   const team=miners.filter(u=>u.site===b.site)
+   if(this.game.strategic)for(const u of miners){
+     if(!u.commute||u.site!==b.site||u.stun>this.now)continue
+     if(dist(u,b)>6)this.game.move(u,b,D.worker.speed*.1)
+     else u.commute=false
+   }
+   const team=miners.filter(u=>u.site===b.site&&!u.commute)
    const {wells,gas}=this.gasSlots(b,team.length)
    team.forEach((u,i)=>{
     if(u.stun>this.now)return
@@ -154,7 +181,7 @@ export class Side {
   }
  }
  yields(b){
-  const n=this.miners.filter(u=>u.site===b.site).length
+  const n=this.miners.filter(u=>u.site===b.site&&!u.commute).length
   const {gas}=this.gasSlots(b,n),w=n-gas
   return [Math.min(Math.max(0,b.stock),Math.min(w,16)*.94+clamp(w-16,0,8)*.37+(this.mule>this.now&&this.home===b?3.6:0)+(b.mules?.length||0)*3.6),gas*.87]
  }
@@ -201,7 +228,7 @@ export class Side {
  let list=this.miners.filter(u=>u.site===site).slice(0,n)
  if(!list.length)return []
  let group=++this.group
- list.forEach(u=>{u.group=group;u.mining=false;u.anchored=true})
+ list.forEach(u=>{u.group=group;u.mining=false;delete u.commute;u.anchored=true})
  return list
  }
  legal(k,p){
@@ -402,7 +429,7 @@ export class Side {
  if(!host&&q.worker)a.placedBy=q.worker
  if(host){host.addon=a.id;a.parent=host.id}
  else if(this.race==='Z'&&k!=='worm'){this.units.splice(this.units.indexOf(builder),1);a.drone=builder}
- else if(this.race==='T'){builder.builder=a.id;builder.mining=false;builder.scout=false;builder.order='hold';builder.dest=null;builder.x=a.x+this.direction;builder.y=a.y;a.builder=builder.id}
+ else if(this.race==='T'){builder.builder=a.id;delete builder.commute;builder.mining=false;builder.scout=false;builder.order='hold';builder.dest=null;builder.x=a.x+this.direction;builder.y=a.y;a.builder=builder.id}
  }
  a.ticket=q.ticket;a.manual=manual;a.price=[d.m,d.g]
  this.m-=d.m;this.g-=d.g;this.report.paid++
@@ -476,6 +503,7 @@ export class Side {
  tick(){
  if(this.game.fieldRules){
    for(const b of this.buildings)if(b.air&&b.dest)this.fly(b)
+   if(this.game.strategic&&this.game.step%30===0)this.redistribute()
    this.harvest()
  }
  if(!this.game.legacy)for(const b of this.bases){
@@ -496,13 +524,14 @@ export class Side {
  if(b.builder&&!this.units.some(u=>u.id===b.builder&&!u.dead)){
  const next=this.miners[0]
  if(!next){b.end+=.1;continue}
- next.builder=b.id;next.mining=false;next.x=b.x+this.direction;next.y=b.y;b.builder=next.id
+ next.builder=b.id;delete next.commute;next.mining=false;next.x=b.x+this.direction;next.y=b.y;b.builder=next.id
  }
  b.hp=Math.min(b.max,b.hp+.072*b.max/cost(this.race,b.kind).t)
  if(this.now>=b.end){
  b.done=true
  if(b.builder)this.release(b);if(!this.bot)this.interrupt(b.kind)
- if(b.kind==='base'){const transfer=this.miners.filter(u=>u.site!==b.site).slice(0,Math.floor(this.miners.length/this.bases.length));transfer.forEach(u=>{u.site=b.site;u.x=b.x+this.direction;u.y=b.y})}
+ if(b.kind==='base'&&this.game.strategic)this.redistribute()
+ else if(b.kind==='base'){const transfer=this.miners.filter(u=>u.site!==b.site).slice(0,Math.floor(this.miners.length/this.bases.length));transfer.forEach(u=>{u.site=b.site;u.x=b.x+this.direction;u.y=b.y})}
  if(!['cap','gas'].includes(b.kind))this.game.note(this.id,cost(this.race,b.kind).name+' · 完工')
  }}
  if(b.kind==='base'&&b.done&&this.race==='Z'&&b.larva<3){b.spawnTicks=(b.spawnTicks||0)+1;if(b.spawnTicks>=107){b.spawnTicks=0;b.larva++}}
