@@ -10631,7 +10631,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
       }
       if (this.strategic) {
-        recon(this, a);
+        if (!danger) recon(this, a);
         army = army.filter((u) => !u.scout);
       } else if (t >= this.nextScout) {
         if (this.ops && a.scoutIndex > 0) {

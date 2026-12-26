@@ -483,7 +483,7 @@ export class Game {
       }
     }
     if(this.strategic){
-      recon(this,a)
+      if(!danger)recon(this,a)
       army=army.filter(u=>!u.scout)
     }else if (t >= this.nextScout) {
       if(this.ops&&a.scoutIndex>0){
