@@ -61,3 +61,25 @@ console.log('Independent inject, creep propagation, removal and movement passed'
  assert.equal(z.me.flightBlock(b),'')
  assert(z.command('land',{ids:[b.id],point:{x:21.5,y:94.5}}))
 }
+for(let map=0;map<3;map++)for(const reverse of [false,true]){
+ const g=new Game({race:'Z',enemy:'T',mmr:6250,n:1,seed:11,style:0,map,reverse,peer:{style:1,n:1,workers:false},workers:false})
+ const s=g.me,site=g.sites[s.spawnSide*7+3],d=s.direction
+ s.newBuilding('base',s.spawnSide*7+1,true)
+ const launch={x:site.x-10*d,y:site.y+4*d}
+ const parent=s.newBuilding('tumor',site.id,true,launch)
+ Object.assign(parent,{buried:true,r:.52,spreadAt:15})
+ const queen=Object.assign(s.spawn('queen'),{x:site.x-6*d,y:site.y,energy:100})
+ for(let i=0;i<160;i++)g.tick()
+ assert(s.count('tumor')>=2)
+ assert(!g.command('ability',{k:'creep',ids:[queen.id],point:{x:site.x,y:site.y}}))
+ for(const b of s.buildings.filter(b=>b.kind==='tumor'))for(const v of g.sites){
+   const x=Math.abs(b.x-v.x),y=Math.abs(b.y-v.y)
+   assert(x>=3.1||y>=3.1)
+   assert(x>=1.6||Math.abs(y-8)>=1.6)
+ }
+ s.m=500
+ assert.equal(s.nextSite().id,site.id)
+ assert(s.order('base'),s.reason('base'))
+ assert(s.buildings.some(b=>b.kind==='base'&&b.site===site.id))
+}
+console.log('New hatchery starts after creep reaches the third on both sides of all maps')

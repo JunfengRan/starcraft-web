@@ -1712,6 +1712,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function covered(g2, p) {
     return g2.sides.some((s) => s.race === "Z" && rooted(s, p));
   }
+  function reservedForMining(g2, p) {
+    return g2.sites.some((v) => {
+      const dx = Math.abs(v.x - p.x), dy = Math.abs(v.y - p.y);
+      return dx < 3.1 && dy < 3.1 || dx < 1.6 && Math.abs(dy - 8) < 1.6;
+    });
+  }
   function seedTumor(s, p) {
     const site = [...s.game.sites].sort((a, b2) => dist(a, p) - dist(b2, p))[0];
     const b = s.newBuilding("tumor", site.id, true, p);
@@ -1730,6 +1736,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       for (const [dx, dy] of offsets) {
         const p = { x: b.x + d * dx, y: b.y + d * dy };
         if (p.x < 3 || p.y < 3 || p.x > 177 || p.y > 113 || (p.x - 90) * d > 7 || !rooted(s, p)) continue;
+        if (reservedForMining(s.game, p)) continue;
         if (s.buildings.some((v) => dist(v, p) < (v.kind === "tumor" ? 7 : v.r + 1))) continue;
         if (s.bases.some((v) => dist(v, p) < 12)) continue;
         let fresh = 0;
@@ -1824,6 +1831,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     } else if (k === "creep") {
       if (dist(caster, p) > 10) return "虫后距离过远";
       if (g2.blocked(p.x, p.y) || !onCreep(s, p) || b) return "请点选已有菌毯的空地";
+      if (g2.ops && reservedForMining(g2, p)) return "请避开基地和瓦斯位置";
       if (g2.ops) seedTumor(s, p);
       else zone2("creep", 11, 1200);
     } else return "技能不可用";

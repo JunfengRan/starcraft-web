@@ -1,4 +1,4 @@
-import {covered,seedTumor} from './creep'
+import {covered,seedTumor,reservedForMining} from './creep'
 import {blocked,dist} from './rules'
 
 export const macroSkills={
@@ -67,6 +67,7 @@ export function macroCast(s,k,p,ids=[]){
  }else if(k==='creep'){
    if(dist(caster,p)>10)return '虫后距离过远'
    if(g.blocked(p.x,p.y)||!onCreep(s,p)||b)return '请点选已有菌毯的空地'
+   if(g.ops&&reservedForMining(g,p))return '请避开基地和瓦斯位置'
    if(g.ops)seedTumor(s,p)
    else zone('creep',11,1200)
  }else return '技能不可用'

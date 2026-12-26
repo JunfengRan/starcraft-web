@@ -46,6 +46,14 @@ export function rooted(s,p){
 export function covered(g,p){
  return g.sides.some(s=>s.race==='Z'&&rooted(s,p))
 }
+// Leave a hatchery footprint plus tumor radius at *every* future
+// expansion, as well as the two gas footprints. The carpet may still cover it.
+export function reservedForMining(g,p){
+ return g.sites.some(v=>{
+   const dx=Math.abs(v.x-p.x),dy=Math.abs(v.y-p.y)
+   return dx<3.1&&dy<3.1||dx<1.6&&Math.abs(dy-8)<1.6
+ })
+}
 export function seedTumor(s,p){
  const site=[...s.game.sites].sort((a,b)=>dist(a,p)-dist(b,p))[0]
  const b=s.newBuilding('tumor',site.id,true,p)
@@ -65,6 +73,7 @@ export function grow(s){
    for(const [dx,dy] of offsets){
      const p={x:b.x+d*dx,y:b.y+d*dy}
      if(p.x<3||p.y<3||p.x>177||p.y>113||(p.x-90)*d>7||!rooted(s,p))continue
+     if(reservedForMining(s.game,p))continue
      if(s.buildings.some(v=>dist(v,p)<(v.kind==='tumor'?7:v.r+1)))continue
      if(s.bases.some(v=>dist(v,p)<12))continue
      // Fill the uncovered approaches to the centre and nearby expansions.
