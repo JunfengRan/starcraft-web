@@ -2088,7 +2088,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       else if (k === "hide") u.cloak = t + 14;
       else if (k === "frenzy") u.boost = t + 1;
       else if (k === "guardian") {
-        for (const v of s.units) if (dist(u, v) < 5) v.guard = t + 11;
+        for (const v of s.units) if (dist(u, v) < 5) v.shieldAura = t + 11;
       } else if (k === "veil") {
         for (const v of s.units) if (v !== u && dist(u, v) < 5) v.cloak = t + 10;
       } else if (k === "recall") {
@@ -2261,7 +2261,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     let n = d.atk + atk + (v.building || armor.heavy ? (d.bonus || 0) + (u.beam > s.now ? 6 : 0) : d.light || 0);
     if (u.kind === "queen" && v.air) n = 4.5 + atk;
     const protection = v.shield ? def.levels.shields || 0 : (armor.armor || 0) + (def.levels[mech(def, v) ? "airDef" : "armorUp"] || 0);
-    if (v.guard > s.now && d.range > 2) n -= 2;
+    if (v.shieldAura > s.now && d.range > 2) n -= 2;
     if (v.shredded > s.now) n += 2;
     if (v.kind === "ultra" && def.levels.plating || v.building && def.levels.steel) n -= 2;
     if (u.kind === "tempest" && v.building && s.levels.destabilize) n += 40;
@@ -2526,6 +2526,82 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
   };
+
+  // src/maneuver.ts
+  function strength(s, team, targets) {
+    const ground3 = targets.some((u) => !u.air), air = targets.some((u) => u.air);
+    let total = 0;
+    for (const u of team) {
+      if (u.mining || u.scout || u.kind === "worker") continue;
+      const d = weapon(s, u);
+      if (!d?.atk || !(ground3 && !d.onlyAir || air && d.aa)) continue;
+      const hp = u.hp + (u.shield || 0);
+      const dps = d.atk * (d.hits || 1) / d.reload;
+      total += Math.sqrt(hp * dps) * (1 + Math.min(10, d.range) * 0.04) * (d.aoe ? 1.32 : 1);
+    }
+    return total;
+  }
+  function disengage(g2, s, army, foes, front) {
+    if (s.bases.some((b) => dist(b, front) < 19)) return false;
+    const group = army.filter((u) => !u.guard && !u.carry?.length && u.kind !== "queen");
+    if (!group.length) return false;
+    const own = strength(s, group, foes), enemy3 = strength(g2.sides[1 - s.id], foes, group);
+    if (enemy3 <= own * 1.23 || enemy3 === 0) return false;
+    const safe = s.bases.reduce((b, x) => dist(x, front) < dist(b, front) ? x : b, s.home);
+    for (const u of group) {
+      if (u.mode && ["mine", "lurker", "tank", "liberator"].includes(u.kind)) {
+        const k = { tank: "siege", mine: "mine", lurker: "burrow", liberator: "zone" }[u.kind];
+        if (!cast(g2, s, [u], k, u)) continue;
+      }
+      const f = Math.min(0.8, 21 / Math.max(1, dist(u, safe)));
+      const p = { x: u.x + f * (safe.x - u.x), y: u.y + f * (safe.y - u.y) };
+      g2.assign([u], "move", g2.blocked(p.x, p.y) ? safe : p);
+      u.withdraw = g2.time + 9;
+      u.patrol = false;
+    }
+    g2.record("withdraw", s.id, group.length, Math.round(own), Math.round(enemy3));
+    return true;
+  }
+  function regroup(g2, s) {
+    const formations = /* @__PURE__ */ new Map();
+    for (const u of s.army) {
+      u.pace = 1;
+      if (u.withdraw <= g2.time) delete u.withdraw;
+      if (!u.dest || u.air || u.guard || u.mode || u.withdraw || !["attack", "raid", "kite", "push"].includes(u.order)) continue;
+      const key2 = [u.lane, u.dest.x, u.dest.y].join("/");
+      if (!formations.has(key2)) formations.set(key2, []);
+      formations.get(key2).push({ u, remaining: dist(u, u.dest) });
+    }
+    for (const line2 of formations.values()) {
+      if (line2.length < 2) continue;
+      line2.sort((a, b) => a.remaining - b.remaining);
+      const back = line2[Math.floor(line2.length * 0.7)].remaining;
+      for (const { u, remaining } of line2) {
+        const gap = back - remaining;
+        if (gap > 4 && gap < 27 && remaining > 6) u.pace = clamp(1 - (gap - 4) / 5, 0, 1);
+      }
+    }
+  }
+  function microStep(g2, s, foes) {
+    if (g2.step % 5 || !foes.length || s.lastKite > g2.step - 5) return;
+    const visible = new Map(foes.map((o) => [o.id, o]));
+    const choices = [];
+    for (const u of s.units) {
+      if (u.dead || u.cargo || u.mode || u.cd < g2.time + 0.1 || u.withdraw > g2.time || !(u.order === "kite" || u.attackIntent === "retreat")) continue;
+      const v = visible.get(u.aggro);
+      if (!v || v.dead || v.building) continue;
+      const reach = D[u.kind].range, gap = dist(u, v) - u.r - v.r;
+      if (reach < 3 || gap > reach) continue;
+      const risk3 = reach - gap + (1 - u.hp / u.max) * 3 + (D[v.kind].range <= 2 ? 2 : 0);
+      choices.push({ u, risk: risk3 });
+    }
+    if (!choices.length) return;
+    const lead = choices.sort((a, b) => b.risk - a.risk)[0].u;
+    const group = choices.filter((x) => dist(x.u, lead) < 12);
+    for (const { u } of group) u.kiteUntil = g2.step + 2;
+    s.lastKite = g2.step;
+    g2.record("kite", s.id, group.length, lead.x, lead.y);
+  }
 
   // src/control.ts
   var matchups = {
@@ -3756,7 +3832,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
 
   // src/assist.ts
-  function disengage(u, enemies) {
+  function disengage2(u, enemies) {
     const angle = Math.atan2(u.y - enemies[0].y, u.x - enemies[0].x);
     let best = null, clearance2 = dist(u, enemies[0]);
     for (const offset of [0, 0.55, -0.55, 1.1, -1.1]) {
@@ -3781,7 +3857,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       const enemy3 = enemies[0], gap = dist(u, enemy3);
       const use = (k, p = u) => cast(g2, g2.me, [u], k, { x: p.x, y: p.y });
       if (u.kind === "ray" && u.hp < u.max * 0.65 && u.shield < 10 && gap < 7) {
-        const p = disengage(u, enemies);
+        const p = disengage2(u, enemies);
         if (p) use("blink", p);
       } else if (["rifle", "armor"].includes(u.kind) && u.hp > u.max * 0.6 && gap < 7) use("stim");
       else if (u.kind === "blade" && !enemy3.air && gap > 2 && gap < 8) use("charge", enemy3);
@@ -8517,6 +8593,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       __publicField(this, "defendAir", false);
       __publicField(this, "scoutReview", 0);
       __publicField(this, "scoutIndex", 0);
+      __publicField(this, "lastKite", -100);
       __publicField(this, "consolidate");
       __publicField(this, "forwardReserve");
       __publicField(this, "rallyPoint", null);
@@ -9798,6 +9875,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         if (order !== "scout") u.scout = false;
         u.anchored = order === "hold";
         if (u.attackIntent) delete u.attackIntent;
+        if (this.ops) {
+          u.pace = 1;
+          u.kiteUntil = 0;
+        }
         u.order = order;
         u.dest = dest ? { x: dest.x, y: dest.y, id: dest.id } : null;
         u.lane = lane2 >= 0 && this.sides[u.owner].bot && this.sides[u.owner].direction < 0 ? 2 - lane2 : lane2;
@@ -10057,8 +10138,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       if (this.fieldRules && a.defendUntil > t && army.length < 18) a.response = "暴兵防守";
       else if (a.response === "暴兵防守") a.response = "";
-      const regroup = this.me.race === "P";
-      const guard = a.consolidate && this.wave > 0 && a.pop < (regroup ? 140 : 110) && t < (regroup ? 565 : 490);
+      const regroup2 = this.me.race === "P";
+      const guard = a.consolidate && this.wave > 0 && a.pop < (regroup2 ? 140 : 110) && t < (regroup2 ? 565 : 490);
       if ((!this.ops || army.length < 4) && (guard || this.modern && a.race === "Z" && this.me.race === "P" && this.opt.map !== 2 && t < 520 && a.pop < 110 && this.wave <= 1 && (a.style !== 0 || this.opt.map === 1 && this.wave === 1))) {
         const site = a.bases[1] || a.home;
         const defenders = army.filter((u) => !u.mode && !u.dest && dist(u, site) > 16);
@@ -10233,6 +10314,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
     act(s, foes, active) {
       const t = this.time;
+      if (this.ops) microStep(this, s, foes);
       const manual = !s.bot && !this.opt.priorOrders;
       for (let u of s.buildings.concat(s.units)) {
         if (u.dead || u.cargo || u.building && (!u.done || !["gun", "base", "turret", "spore", "battery"].includes(u.kind)))
@@ -10421,6 +10503,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         const retreat = u.order === "attack" && u.attackIntent === "retreat";
         if (retreat && firing) continue;
+        if (this.ops && retreat && target && reach >= 3 && gap <= reach && !(u.kiteUntil > this.step)) continue;
         if ((u.order === "back" || u.order === "move" || retreat) && u.dest) {
           if (manual && dist(u, u.dest) < 2.35) {
             const x = u.x, y = u.y;
@@ -10435,7 +10518,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           continue;
         }
         if (target) {
-          if (u.order === "kite" && u.cd > t + 0.15 && gap < reach - 0.3 && reach > 3)
+          if (u.order === "kite" && (!this.ops || u.kiteUntil > this.step) && u.cd > t + 0.15 && gap < reach - 0.3 && reach > 3)
             this.move(u, { x: 2 * u.x - target.x, y: 2 * u.y - target.y }, spd);
           else if (gap > reach - 0.1) {
             if (u.order === "hold" && gap > reach + 1.3 && u.anchored) continue;
@@ -10449,7 +10532,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             } else this.move(u, target, spd);
           }
         } else if (u.dest && u.order !== "hold") {
-          if (this.path(u, u.dest, spd)) {
+          if (this.path(u, u.dest, spd * (u.pace ?? 1))) {
             u.dest = null;
             u.order = "hold";
           }
@@ -10536,15 +10619,16 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       for (let v of foes) if (a.army.some((u) => near(u, v, 14)) && !conflicts.some((f) => near(f, v, 17))) conflicts.push(v);
       for (const f of conflicts.sort((x, y) => dist(x, a.home) - dist(y, a.home)).slice(0, slots(a.mmr))) {
         const target = foes.filter((o) => near(o, f, 22)).sort((x, y) => Number(x.building) - Number(y.building) || x.hp - y.hp);
-        const army = a.army.filter((u) => near(u, f, 21) && u.order !== "drop" && u.kind !== "lift" && (!this.ops || !["cap", "transportCap"].includes(u.kind)));
+        const army = a.army.filter((u) => !(u.withdraw > this.time) && near(u, f, 21) && u.order !== "drop" && u.kind !== "lift" && (!this.ops || !["cap", "transportCap"].includes(u.kind)));
         if (!army.length || !target.length || r() > clamp(a.mmr / 5600, 0.18, 1)) continue;
         const local = target.filter((o) => !o.building && o.kind !== "worker");
-        if (sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
+        if (this.ops && disengage(this, a, army, target, f)) continue;
+        if (!this.ops && sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
           this.assign(army.filter((u) => !u.guard && (!this.ops || u.kind !== "queen")), "back", a.home);
         else {
           for (const u of army) {
             const enemy3 = target.find((x) => !x.air || D[u.kind].aa);
-            if (!enemy3) continue;
+            if (!enemy3 || this.ops && u.kind === "queen" && u.order === "move" && !u.expedition) continue;
             if (u.kind === "ray" && u.hp < u.max * 0.5) cast(this, a, [u], "blink", { x: u.x - 4 * (this.modern ? a.direction : -1), y: u.y + 3 * (this.modern ? a.direction : -1) });
             if (["mine", "lurker"].includes(u.kind) && !u.mode && dist(u, enemy3) < 8) cast(this, a, [u], u.kind === "mine" ? "mine" : "burrow", u);
             if (u.kind === "tank" && !u.mode && dist(u, enemy3) < 12) cast(this, a, [u], "siege", u);
@@ -10588,6 +10672,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     manageBot() {
       if (this.ops) watchRoutes(this, this.ai);
       this.strategy();
+      if (this.ops) regroup(this, this.ai);
       if (this.opt.map != null) recover(this, this.ai);
       if (this.step % 50 === 0) this.ai.auto();
       if (this.opt.map != null && this.ai.mmr >= 6e3 && this.ai.pop < 200 && this.ai.m + this.ai.g > 750) {

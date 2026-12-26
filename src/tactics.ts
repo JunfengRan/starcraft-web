@@ -55,7 +55,7 @@ export function cast(g,s,group,k,p,chained=false){
  else if(k==='payload')u.heavyMode=!u.heavyMode
  else if(k==='hide')u.cloak=t+14
  else if(k==='frenzy')u.boost=t+1
- else if(k==='guardian'){for(const v of s.units)if(dist(u,v)<5)v.guard=t+11}
+ else if(k==='guardian'){for(const v of s.units)if(dist(u,v)<5)v.shieldAura=t+11}
  else if(k==='veil'){for(const v of s.units)if(v!==u&&dist(u,v)<5)v.cloak=t+10}
  else if(k==='recall'){for(const v of s.army)if(dist(v,point)<5){v.x=u.x;v.y=u.y;v.dest=null}}
  else if(k==='acid'){
@@ -171,7 +171,7 @@ export function hit(s,u,v,d){
  let n=d.atk+atk+(v.building||armor.heavy?(d.bonus||0)+(u.beam>s.now?6:0):d.light||0)
  if(u.kind==='queen'&&v.air)n=4.5+atk
  const protection=v.shield?(def.levels.shields||0):(armor.armor||0)+(def.levels[mech(def,v)?'airDef':'armorUp']||0)
- if(v.guard>s.now&&d.range>2)n-=2
+ if(v.shieldAura>s.now&&d.range>2)n-=2
  if(v.shredded>s.now)n+=2
  if(v.kind==='ultra'&&def.levels.plating||v.building&&def.levels.steel)n-=2
  if(u.kind==='tempest'&&v.building&&s.levels.destabilize)n+=40

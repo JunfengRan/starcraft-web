@@ -1,3 +1,4 @@
+import {regroup,disengage,microStep} from './maneuver'
 import {patrol} from './control'
 import {watchRoutes} from './zerg'
 import {rooted,grow} from './creep'
@@ -269,6 +270,7 @@ export class Game {
       if(order!=='scout')u.scout=false
       u.anchored = order === 'hold'
       if(u.attackIntent)delete u.attackIntent
+      if(this.ops){u.pace=1;u.kiteUntil=0}
       u.order = order
       u.dest = dest ? { x: dest.x, y: dest.y, id: dest.id } : null
       u.lane = lane>=0&&this.sides[u.owner].bot&&this.sides[u.owner].direction<0?2-lane:lane
@@ -655,6 +657,7 @@ export class Game {
   }
   act(s: Side, foes, active) {
     const t = this.time
+    if(this.ops)microStep(this,s,foes)
     const manual=!s.bot&&!this.opt.priorOrders
     for (let u of s.buildings.concat(s.units)) {
       if (u.dead || u.cargo || (u.building && (!u.done || (!['gun','base','turret','spore','battery'].includes(u.kind)))))
@@ -820,6 +823,7 @@ export class Game {
       }
       const retreat=u.order==='attack'&&u.attackIntent==='retreat'
       if (retreat&&firing)continue
+      if(this.ops&&retreat&&target&&reach>=3&&gap<=reach&&!(u.kiteUntil>this.step))continue
       if ((u.order === 'back' || u.order === 'move'||retreat)&&u.dest) {
         if(manual&&dist(u,u.dest)<2.35){
           const x=u.x,y=u.y
@@ -834,7 +838,7 @@ export class Game {
         continue
       }
       if (target) {
-        if (u.order === 'kite' && u.cd > t + 0.15 && gap < reach - 0.3 && reach > 3)
+        if (u.order === 'kite' && (!this.ops||u.kiteUntil>this.step) && u.cd > t + 0.15 && gap < reach - 0.3 && reach > 3)
           this.move(u, { x: 2 * u.x - target.x, y: 2 * u.y - target.y }, spd)
         else if (gap > reach - 0.1) {
           if (u.order === 'hold' && gap > reach + 1.3 && u.anchored) continue
@@ -848,7 +852,7 @@ export class Game {
           } else this.move(u, target, spd)
         }
       } else if (u.dest && u.order !== 'hold') {
-        if (this.path(u, u.dest, spd)) {
+        if (this.path(u, u.dest, spd*(u.pace??1))) {
           u.dest = null
           u.order = 'hold'
         }
@@ -936,15 +940,16 @@ export class Game {
       const target = foes
         .filter((o) => near(o, f, 22))
         .sort((x, y) => Number(x.building) - Number(y.building) || x.hp - y.hp)
-      const army = a.army.filter((u) => near(u, f, 21) && u.order !== 'drop' && u.kind !== 'lift'&&(!this.ops||!['cap','transportCap'].includes(u.kind)))
+      const army = a.army.filter((u) => !(u.withdraw>this.time)&&near(u, f, 21) && u.order !== 'drop' && u.kind !== 'lift'&&(!this.ops||!['cap','transportCap'].includes(u.kind)))
       if (!army.length || !target.length || r() > clamp(a.mmr / 5600, 0.18, 1)) continue
       const local = target.filter((o) => !o.building && o.kind!=='worker')
-      if (sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
+      if(this.ops&&disengage(this,a,army,target,f))continue
+      if (!this.ops&&sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
         this.assign(army.filter(u=>!u.guard&&(!this.ops||u.kind!=='queen')), 'back', a.home)
       else {
         for (const u of army) {
           const enemy = target.find((x) => !x.air || D[u.kind].aa)
-          if (!enemy) continue
+          if (!enemy||this.ops&&u.kind==='queen'&&u.order==='move'&&!u.expedition) continue
           if (u.kind==='ray'&&u.hp<u.max*.5)cast(this,a,[u],'blink',{x:u.x-4*(this.modern?a.direction:-1),y:u.y+3*(this.modern?a.direction:-1)})
           if (['mine','lurker'].includes(u.kind)&&!u.mode&&dist(u,enemy)<8)cast(this,a,[u],u.kind==='mine'?'mine':'burrow',u)
           if (u.kind==='tank'&&!u.mode&&dist(u,enemy)<12)cast(this,a,[u],'siege',u)
@@ -990,6 +995,7 @@ export class Game {
   manageBot(){
     if(this.ops)watchRoutes(this,this.ai)
     this.strategy()
+    if(this.ops)regroup(this,this.ai)
     if(this.opt.map!=null)recover(this,this.ai)
     if(this.step%50===0)this.ai.auto()
     if(this.opt.map!=null&&this.ai.mmr>=6000&&this.ai.pop<200&&this.ai.m+this.ai.g>750){

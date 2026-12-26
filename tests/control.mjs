@@ -19,3 +19,32 @@ for(const enemy of 'TZP'){
  assert(g.ai.army.filter(u=>u.kind==='queen'&&!u.expedition).every(u=>g.ai.bases.some(b=>dist(b,u)<24)))
 }
 console.log('Matchup selection and three races contesting midfield passed')
+{
+ const g=new Game({race:'Z',enemy:'T',map:0,seed:44,n:1,mmr:6300,bot:6420,style:0})
+ const s=g.ai
+ const put=(s,k,x,y)=>Object.assign(s.spawn(k),{x,y})
+ const scout=put(s,'rifle',75,58)
+ for(let i=0;i<7;i++)put(g.me,'shell',70+i*.4,58)
+ g.look();g.tacticalAI()
+ assert(scout.withdraw>0&&scout.order==='move')
+ const a=put(s,'buggy',55,58),b=put(s,'tank',65,58)
+ g.assign([a,b],'attack',{x:28,y:58})
+ g.step=1100;g.manageBot()
+ assert(a.pace<b.pace)
+}
+{
+ const g=new Game({race:'P',enemy:'Z',map:1,seed:911,n:1,mmr:6123,style:1})
+ const teams=[28,85].map(y=>{
+   const u=Object.assign(g.me.spawn('ray'),{x:39,y,order:'kite'})
+   const v=Object.assign(g.ai.spawn('mite'),{x:42,y,hp:500})
+   return {u,v}
+ })
+ for(let i=0;i<60;i++){
+   g.step++
+   for(const {u,v} of teams)Object.assign(u,{x:39,aggro:v.id,cd:g.time+.6})
+   g.act(g.me,teams.map(a=>a.v),[])
+ }
+ const batches=g.events.filter(e=>e[1]==='kite')
+ assert(batches.length>=6)
+ for(let i=2;i<batches.length;i++)assert(batches[i][0]-batches[i-2][0]>=10)
+}

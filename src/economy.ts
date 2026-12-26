@@ -85,7 +85,7 @@ export class Side {
  }
  autoWorkers=true
  gasPaused=false
- hellionUntil=0;antiArmorUntil=0;defendUntil=0;defendAir=false;scoutReview=0;scoutIndex=0
+ hellionUntil=0;antiArmorUntil=0;defendUntil=0;defendAir=false;scoutReview=0;scoutIndex=0;lastKite=-100
  consolidate?:boolean
  forwardReserve?:boolean
  rallyPoint:any=null
