@@ -42,6 +42,7 @@ export function creepField(s){
  return field
 }
 export function rooted(s,p){
+ if(s.game.strategic&&(p.x<0||p.x>=180||p.y<0||p.y>=116))return false
  return !!creepField(s).cells[Math.floor(p.x)+Math.floor(p.y)*180]
 }
 // Both sides in a mirror can use the same living ground. Ownership still

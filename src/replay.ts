@@ -1,4 +1,4 @@
-import {resetGrid} from './terrain'
+import {skyMargin,resetGrid} from './terrain'
 import {macroSkills} from './macro'
 import {Game,routes,cost,skills,labels,rng,buildings,units,upgrades,sites} from './engine'
 export const VERSION='rift-3.6'
@@ -30,6 +30,7 @@ export function validate(a){
      !o.assist&&a.commands.length===0)
  }
  const keys=new Set([...buildings(o.race),...units(o.race),...upgrades[o.race]])
+ const pad=a.version===VERSION?skyMargin:0
  let last=0
  for(let [t,c,b,seat=0] of a.commands){
  check(integer(seat,o.peer?1:0))
@@ -41,7 +42,7 @@ export function validate(a){
  if(b.keys!=null)check(Array.isArray(b.keys)&&b.keys.length<=500&&b.keys.every(x=>keys.has(x)))
  if(b.site!=null)check(integer(b.site,13))
  if(b.from!=null)check(integer(b.from,13))
- if(b.point)check(Number.isFinite(b.point.x)&&Number.isFinite(b.point.y)&&b.point.x>=0&&b.point.x<=180&&b.point.y>=0&&b.point.y<=116)
+ if(b.point)check(Number.isFinite(b.point.x)&&Number.isFinite(b.point.y)&&b.point.x>=-pad&&b.point.x<=180+pad&&b.point.y>=-pad&&b.point.y<=116+pad)
  if(['liftOff','fly','land'].includes(c))check([VERSION,OPS,FIELD].includes(a.version)&&race==='T'&&b.ids?.length===1&&(c==='liftOff'||b.point))
  if(c==='lens')check(b.point&&Number.isFinite(b.zoom)&&b.zoom>=.7&&b.zoom<=7)
  if(c==='ability'&&a.version!==LEGACY)check(b.point&&macroSkills[race].some(x=>x[0]===b.k))

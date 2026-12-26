@@ -39,7 +39,8 @@ export class Side {
    }else{
      if(!b.air||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false
      const land=code==='land',at=land?this.pad(b.kind,p):{x:p.x,y:p.y}
-     if(at.x<1||at.x>179||at.y<1||at.y>115||land&&problem(this,b.kind,at,true))return false
+     const pad=land?0:this.game.margin
+     if(at.x<1-pad||at.x>179+pad||at.y<1-pad||at.y>115+pad||land&&problem(this,b.kind,at,true))return false
      b.dest=at;b.landing=land
    }
    return true

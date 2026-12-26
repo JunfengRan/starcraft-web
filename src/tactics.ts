@@ -63,6 +63,7 @@ export function cast(g,s,group,k,p,chained=false){
    if(!b)continue
    g.damage(b,175,u)
  }else if(k==='autoTurret'||k==='illusion'||k==='decoy'){
+   if(g.strategic&&(k==='autoTurret'?g.blocked(point.x,point.y):k==='decoy'&&g.blocked(u.x,u.y)))continue
    const v=s.spawn(k==='autoTurret'?'turretBot':k==='illusion'?'wing':'changeling',u)
    v.expires=t+(k==='autoTurret'?10:k==='illusion'?43:150);v.phantom=k==='illusion'
    if(k==='autoTurret'){v.x=point.x;v.y=point.y}
@@ -82,6 +83,7 @@ export function cast(g,s,group,k,p,chained=false){
  for(let v of u.carry)Object.assign(v,{cargo:0,x:u.x,y:u.y,order:'hold',dest:null,group:u.group})
  u.carry=null
  }else if(['siege','mine','burrow','zone','power','land'].includes(k)){
+ if(k==='land'&&g.strategic&&u.air&&g.blocked(u.x,u.y))continue
  u.mode=!u.mode;u.dest=null;u.order='hold';if(k==='land')u.air=!u.mode
  }else if(k==='stim'){let hp=u.kind==='rifle'?10:20;if(u.hp<=hp)continue;u.hp-=hp;u.stim=t+11}
  else if(['blink','jump','shade','shadowStep'].includes(k)){

@@ -7,7 +7,7 @@ import {patrol,clearEdge} from './control'
 import {watchRoutes} from './zerg'
 import {rooted,grow,covered,spreadRadius} from './creep'
 import {defend} from './defense'
-import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
+import {skyMargin,sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
 import {strategyFor,assess,recover} from './adaptation'
 import {assist} from './assist'
 import {macroCast} from './macro'
@@ -75,7 +75,11 @@ export class Game {
   quiet=false
   record(...args){if(!this.quiet)this.events.push([this.step,...args])}
   uid = 1
-  get terrainId(){return this.opt.previousTerrain&&this.opt.map!=null?this.opt.map+3:this.opt.map}
+  get margin(){return this.strategic?skyMargin:0}
+  get terrainId(){
+    const {map,previousTerrain,priorStrategy}=this.opt
+    return map==null?map:map+(previousTerrain?3:priorStrategy?6:0)
+  }
   get sites(){return sitesFor(this.terrainId)}
   rocks:any[]=[]
   epoch=0
@@ -603,12 +607,16 @@ export class Game {
   }
   move(u, q, len) {
     if(!len)return
-    if(this.opt.map!=null&&!u.air)q=steer(this,u,q)
+    const pad=u.air?this.margin:0
+    if(this.opt.map!=null&&!u.air){
+      if(this.strategic&&(q.x<0||q.x>=180||q.y<0||q.y>=116))q={x:clamp(q.x,2,178),y:clamp(q.y,2,114)}
+      q=steer(this,u,q)
+    }
     let d = dist(u, q)
     if (d < 0.01) return
     let l = Math.min(1, len / d),
-      x = clamp(u.x + (q.x - u.x) * l, 1, 179),
-      y = clamp(u.y + (q.y - u.y) * l, 1, 115)
+      x = clamp(u.x + (q.x - u.x) * l, 1-pad, 179+pad),
+      y = clamp(u.y + (q.y - u.y) * l, 1-pad, 115+pad)
     if(!u.air&&this.zones.some(z=>z.type==='field'&&near(z,{x,y},z.r)))return
     if(this.opt.map!=null&&!u.air){
       if(!pass(this,u,x,y)){
@@ -628,7 +636,8 @@ export class Game {
     let wp = this.opt.map==null?waypoint(u,q,u.lane):q
     if(this.opt.map!=null&&!u.air&&u.lane>=0&&(u.x-90)*(q.x-90)<0&&Math.abs(u.x-90)>7){
       const list=bridges[this.terrainId]
-      const y=list[Math.round(u.lane*(list.length-1)/2)][0]
+      const lane=list.length===2&&u.lane===1?(u.y<58?0:1):Math.round(u.lane*(list.length-1)/2)
+      const y=list[lane][0]
       if(!this.rocks.some(b=>b.y===y))wp={x:90,y}
     }
     if(this.rocks.some(b=>u.order==='attack'&&near(q,b,b.r+3))){
@@ -920,14 +929,15 @@ export class Game {
                 w = v.r + u.r
               if (d >= w * w) continue
               let a = (w / Math.sqrt(d || 0.01) - 1) * 0.49
+              const pad=u.air?this.margin:0
               if (!d) dx = 0.05*s.direction
               if (u.air || (this.opt.map==null?!blocked(u.x+dx*a,u.y+dy*a):pass(this,u,u.x+dx*a,u.y+dy*a))) {
-                u.x = clamp(u.x + dx * a, 1, 179)
-                u.y = clamp(u.y + dy * a, 1, 115)
+                u.x = clamp(u.x + dx * a, 1-pad, 179+pad)
+                u.y = clamp(u.y + dy * a, 1-pad, 115+pad)
               }
               if (v.air || (this.opt.map==null?!blocked(v.x-dx*a,v.y-dy*a):pass(this,v,v.x-dx*a,v.y-dy*a))) {
-                v.x = clamp(v.x - dx * a, 1, 179)
-                v.y = clamp(v.y - dy * a, 1, 115)
+                v.x = clamp(v.x - dx * a, 1-pad, 179+pad)
+                v.y = clamp(v.y - dy * a, 1-pad, 115+pad)
               }
             }
           }

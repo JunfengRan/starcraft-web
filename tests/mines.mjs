@@ -84,11 +84,19 @@ for(const g of worlds)for(const s of g.sides){
  assert.equal(sites[2].name,'四矿')
  for(const site of [sites[0],sites[2]]){
    const x=site.x-s.direction*12,y=site.y
+   assert.equal(ground(g.terrainId,x,y),0)
+   assert(pass(g,{kind:'tank',r:.65},x,y))
+ }
+ for(const [x,y] of [[-5,93],[185,23],[40,-6],[140,122]]){
    assert.equal(ground(g.terrainId,x,y),4)
    assert(g.blocked(x,y))
    for(const kind of ['tank','reaper','spire'])assert(!pass(g,{kind,r:.55},x,y))
-   assert(pass(g,{kind:'lift',air:true},x,y))
    assert(problem(s,'gate',{x,y}))
+   const ship=s.spawn('lift')
+   assert(pass(g,ship,x,y))
+   for(let i=0;i<100;i++)g.move(ship,{x,y},3)
+   assert(Math.hypot(ship.x-x,ship.y-y)<.1)
  }
 }
-console.log('Mirrored air-only corridors behind mineral lines on all three maps passed')
+assert.deepEqual(worlds.map(g=>[18,40,58,76,98].filter(y=>!g.blocked(90,y))),[[58],[18,98],[40,58,76]])
+console.log('Wider mineral aprons, four-sided flight space and distinct passes checked')

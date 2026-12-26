@@ -584,7 +584,7 @@ function paintSquads(){
  main.chosen=team.concat(inspected).map(u=>u.id)
 }
 function setLens(p,z=main.zoom){
- main.lens=!g.front&&z<=1?null:{x:clamp(p.x,0,180),y:clamp(p.y,0,116),camera:true};main.zoom=z
+ main.lens=!g.front&&z<=1?null:{x:clamp(p.x,-g.margin,180+g.margin),y:clamp(p.y,-g.margin,116+g.margin),camera:true};main.zoom=z
  if(!viewer&&!practice&&!g.front)try{localStorage.setItem('starcraft-web.zoom',String(z))}catch{}
  if(viewer)follow=false
  else if(!link){
@@ -659,7 +659,7 @@ function replayStats(){
  }).join('')
 }
 function mapClick(v,e){
- let p=v.point(e);if(p.x<0||p.y<0||p.x>180||p.y>116)return
+ let p=v.point(e);if(p.x< -g.margin||p.y< -g.margin||p.x>180+g.margin||p.y>116+g.margin)return
  if(viewer){
    if(v===mini){setLens(main.project(p));render();return}
    const o=hitAt(g.sides.flatMap(s=>s.units.concat(s.buildings)).filter(observable),v.planePoint(e),v.s,v)
@@ -911,8 +911,8 @@ function frame(now){
  if(edge&&!modal.open&&(g.front||main.zoom>1||viewer&&!follow)){
  const {dx,dy}=edge,p=main.center
  const travel=.068*panRate*Math.min(dt,100)/(Math.hypot(dx,dy)*main.zoom)
- const x=clamp(p.x+dx*travel,main.bounds.w/2,180-main.bounds.w/2)
- const y=clamp(p.y+dy*travel,(main.terrainId==null?0:4)+main.bounds.h/2,(main.terrainId==null?116:110)-main.bounds.h/2)
+ const x=clamp(p.x+dx*travel,main.bounds.w/2-g.margin,180+g.margin-main.bounds.w/2)
+ const y=clamp(p.y+dy*travel,(main.terrainId==null?0:4)-g.margin+main.bounds.h/2,(main.terrainId==null?116:110)+g.margin-main.bounds.h/2)
  if(Math.abs(x-p.x)+Math.abs(y-p.y)>.00001)setLens({x,y})
  }
  if(stepUI!==g.step)render()

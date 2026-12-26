@@ -1,7 +1,7 @@
 import {covered} from './creep'
 import {sites as originals,dist,clamp,D} from './rules'
 export const maps=['暮光高地','双翼荒原','碎星峡谷']
-// Indices 3–5 retain the previous geometry for saved games. Map choice
+// Indices 3–8 retain the previous geometry for saved games. Map choice
 // remains 0–2 for AI strategy selection, even when watching old recordings.
 const positions=[
   originals,
@@ -12,12 +12,13 @@ const layouts=positions.slice(1).map(points=>originals.map(p=>{
   const [x,y]=points[p.id%7] as number[]
   return {...p,...(p.id<7?{x,y}:{x:180-x,y:116-y})}
 }))
-export const sitesFor=(m:number)=>layouts[m-1]||originals
+export const sitesFor=(m:number)=>layouts[m>=6?m-7:m-1]||originals
 export const bridges=[
  [[21,2],[58,5],[95,2]],
- [[18,10],[58,2],[98,10]],
- [[10,4],[40,3],[58,5],[76,3],[106,4]],
- [[21,2],[58,5],[95,2]],[[16,7],[39,5],[58,1],[77,5],[100,7]],[[21,4],[40,3],[58,2],[76,3],[95,4]]]
+ [[18,10],[98,10]],
+ [[40,5],[58,3],[76,5]],
+ [[21,2],[58,5],[95,2]],[[16,7],[39,5],[58,1],[77,5],[100,7]],[[21,4],[40,3],[58,2],[76,3],[95,4]],
+ [[21,2],[58,5],[95,2]],[[18,10],[58,2],[98,10]],[[10,4],[40,3],[58,5],[76,3],[106,4]]]
 export function mineralPatch(site,i){
  const a=(i-3.5)*.24+(site.id<7?Math.PI:0)
  return {x:site.x+8.3*Math.cos(a),y:site.y+8.3*Math.sin(a)}
@@ -44,7 +45,7 @@ const valley={left:67,right:86,top:58,bottom:87,
   ramps:[horizontal(58,72,81),horizontal(87,71,79),vertical(86,73,79)]}
 const mesa={...third,ramps:[horizontal(61,20,29),vertical(36,43,52),horizontal(34,14,23)]}
 const rim={...outer,ramps:[vertical(64,17,25),horizontal(35,71,79),vertical(86,12,23)]}
-export const terraces=[[far],[mesa,rim],[far,valley],[far],[third,outer],[far,valley]]
+export const terraces=[[far],[{...mesa,left:5},rim],[far,valley],[far],[third,outer],[far,valley],[far],[mesa,rim],[far,valley]]
 export const ramps=terraces.map(list=>[homeRamp,frontRamp,thirdExit,fourthExit,...list.flatMap(v=>v.ramps)])
 const spans=(r,p)=>p>=r.lo&&p<r.hi
 export function elevation(x,y,map=0){
@@ -82,6 +83,7 @@ function cell(map,x,y){
    if(Math.min(x-t.left,t.right-x,y-t.top,t.bottom-y)<1&&
       !t.ramps.some(r=>Math.abs((r.vertical?x:y)-r.edge)<1&&spans(r,r.vertical?y:x)))return 2
  }
+ if(map>=6)map-=6
  // Split the badlands into a pair of wide flanks around a central mesa.
  if(map===1){
    const d=Math.hypot(x-74,y-58)
@@ -109,7 +111,7 @@ const layers=bridges.map((_,m)=>Uint8Array.from({length:180*116},(_,i)=>cell(m,i
 // jumpers cannot enter them. Keep the old grid for imported recordings.
 const airLayers=layers.map((base,m)=>{
  const data=base.slice()
- if(m>=3)return data
+ if(m<6)return data
  for(const id of [0,2]){
    const {x,y}=sitesFor(m)[id]
    for(let i=0;i<x-10;i++)for(let j=y-11;j<y+11;j++){
@@ -121,8 +123,12 @@ const airLayers=layers.map((base,m)=>{
  }
  return data
 })
-export const ground=(m,x,y,ops=true)=>(ops?airLayers:layers)[m][Math.floor(x)+Math.floor(y)*180]
+export const skyMargin=10
+export const offshore=(x,y)=>x<0||x>=180||y<0||y>=116
+export const ground=(m,x,y,ops=true)=>m<3&&offshore(x,y)?4:(ops?airLayers:layers)[m][Math.floor(x)+Math.floor(y)*180]
 export function newRocks(map){
+ if(map===1)return [14,102].map((y,i)=>({x:90,y,hp:500,r:2.5,id:-1-i}))
+ if(map===2)return [{x:90,y:58,hp:500,r:3,id:-1}]
  return (map%3===2?[40,76]:map%3===0?[21,95]:[58]).map((y,i)=>({x:90,y,hp:500,r:bridges[map].find(v=>v[0]===y)[1],id:-1-i}))
 }
 export function wall(s,k){
@@ -235,7 +241,7 @@ function free(cells,x,y,r,jump){
 }
 const cliff=u=>u.kind==='reaper'||u.kind==='spire'
 const radius=u=>u.r>.9?1.01:u.r>.5?.65:.4
-export const pass=(g,u,x,y)=>u.air||free(grid(g),x,y,radius(u),cliff(u))
+export const pass=(g,u,x,y)=>u.air?x>=-g.margin&&x<=180+g.margin&&y>=-g.margin&&y<=116+g.margin:free(grid(g),x,y,radius(u),cliff(u))
 const xx=i=>i%180+.5, yy=i=>Math.floor(i/180)+.5
 // Reverse breadth-first routing shares work across a whole attack group.
 const fields=new WeakMap<Uint8Array,Map<number,Int32Array>>()

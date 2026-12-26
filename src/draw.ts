@@ -82,7 +82,7 @@ function stone(c: C, x, y, r, rnd) {
 const regions=[
   {soil:'#184058',haze:['#5ac8de55','#6499dc33','#0e223d66'],road:'#264b60',rim:'#9ce0ec',peak:'#31576c',high:'#7cbcc566',low:'#051829',pad:'#132f42'},
   {soil:'#955637',haze:['#f0a24a66','#f7c99344','#50212577'],road:'#79432c',rim:'#ffd197',peak:'#743321',high:'#ffcd7655',low:'#38191a',pad:'#4a2c27'},
-  {soil:'#422a5e',haze:['#bb568f55','#5672b15c','#16113677'],road:'#402d53',rim:'#df9bee',peak:'#6f436a',high:'#9e7ff047',low:'#1c1028',pad:'#241c40'}
+  {soil:'#396050',haze:['#87c97a55','#78bc9a66','#0e231877'],road:'#626b4b',rim:'#b5f3bf',peak:'#395438',high:'#b8d88147',low:'#052624',pad:'#193a32'}
 ]
 function terrainDetails(c:C,map:number,rnd){
   if(map===0){
@@ -106,20 +106,20 @@ function terrainDetails(c:C,map:number,rnd){
     // Fractures and impact craters on the two sides of the rift.
     for(let i=0;i<68;i++){
       const x=rnd()*W,y=rnd()*H,r=.45+rnd()*3.7
-      circle(c,x,y,r,'#1c103744','#dfa5ff33',.17)
-      circle(c,x,y-.3,r*.88,'#11082944','#160a2d66',.2)
+      circle(c,x,y,r,'#0c251b66','#d5ff993d',.17)
+      circle(c,x,y-.3,r*.88,'#0a221244','#112e1966',.2)
       let a=x,b=y
       for(let j=0;j<6;j++){
         const u=a+rnd()*3,v=b+rnd()*4-2
-        line(c,a,b,u,v,'#1e122e',.45)
-        line(c,a,b,u,v,'#ff74936b',.15)
+        line(c,a,b,u,v,'#143025',.45)
+        line(c,a,b,u,v,'#b8d1816b',.15)
         a=u;b=v
       }
     }
   }
 }
 function terrain(map?:number,ops=true) {
-  const region=regions[map]||regions[0]
+  const region=regions[map>=6?map-6:map]||regions[0]
   const sites=sitesFor(map)
   let canvas = document.createElement('canvas')
   canvas.width = 2700
@@ -153,12 +153,12 @@ function terrain(map?:number,ops=true) {
       [[16,93],[28,93],[39,78],[54,78],[60,86],[76,98],[90,98]],
       [[43,102],[63,101],[76,98]],
       [[39,78],[25,66],[22,47],[18,34],[17,16],[35,10],[56,12],[77,21],[90,18]],
-      [[22,47],[36,47],[49,48],[58,58],[90,58]]
+      [[22,47],[36,47],[49,48],[58,58],[74,58]]
     ]:map===2?[
       [[16,93],[28,93],[39,78],[51,77],[56,77],[56,58],[90,58]],
       [[39,78],[25,66],[16,49],[30,44],[44,49],[58,40],[90,40]],
-      [[16,49],[18,18],[46,18],[57,18],[57,6],[90,10]],
-      [[51,102],[63,101],[78,106],[90,106]],
+      [[16,49],[18,18],[46,18],[57,18],[57,36],[70,40]],
+      [[51,102],[63,101],[65,88],[75,88],[78,72]],
       [[56,58],[77,58],[78,72],[90,76]]
     ]:[
       [[16,93],[28,93],[39,78],[51,77],[55,77],[55,58],[90,58]],
@@ -269,10 +269,19 @@ function terrain(map?:number,ops=true) {
       c.fillRect(x,y,1,1)
       if(v&&y>0&&!ground(map,x,y-1,ops))line(c,x,y,x+1,y,region.rim,.25)
       if(v&&x>0&&!ground(map,x-1,y,ops))line(c,x,y,x,y+1,region.rim,.23)
-      if(v&&x>=bank&&x<W-bank){c.fillStyle=region.low;c.fillRect(x,y,1,1)}
+      if(map!==1&&v&&x>=bank&&x<W-bank){c.fillStyle=region.low;c.fillRect(x,y,1,1)}
       else if(v&&rnd()<.16)stone(c,x+.5,y+.5,.46,rnd)
     }
     for(const [y,h] of bridges[map]){
+      if(map===1||map===2){
+        const w=map===1?9:4
+        for(let j=0;j<180;j++){
+          const x=90+(rnd()-.5)*w*2,b=y+(rnd()-.5)*h*2
+          circle(c,x,b,.06+rnd()*.19,j%2?region.rim+'55':region.low+'77')
+        }
+        for(const d of [-1,1])line(c,86,y+d*h,94,y+d*h,region.rim,.28)
+        continue
+      }
       for(let x=bank;x<W-bank;x++){
         c.fillStyle=x%2?region.road:region.peak;c.fillRect(x,y-h,.94,h*2)
         line(c,x,y-h,x,y+h,region.rim+'88',.14)
@@ -321,7 +330,7 @@ function terrain(map?:number,ops=true) {
       }
     }else if(map===2){
       poly(c,[x-7,y,x,y-7.4,x+7,y,x,y+7.4],region.pad,region.rim,.22)
-      aura(c,x,y,8,'#be72ff55')
+      aura(c,x,y,8,'#cbff7255')
     }else hex(c, x, y, 7.1, region.pad+'99', region.rim, 0.23)
     hex(c, x, y, 5.7, '#35445466', '#93aabb55')
     circle(c, x, y, 4.8, '', '#172536', 0.58)
@@ -418,12 +427,13 @@ export class MapView {
       const v=project(p)
       c.save();c.translate(v.x,v.y);c.scale(1,plane);circle(c,0,0,r,fill,stroke,width);c.restore()
     }
+    const pad=g.margin,span=W+2*pad,height=(angled?106:H)+2*pad
     let f = mini ? null : this.lens||g.front,
-      S = (this.s = !mini&&g.front&&!this.freeView ? Math.max(w/W,h/H,Math.min(w/96,h/68)*this.zoom) : Math.min(w/W,h/(angled?106:H))*(mini?1:this.zoom))
+      S = (this.s = !mini&&g.front&&!this.freeView ? Math.max(w/span,h/(H+pad*2),Math.min(w/96,h/68)*this.zoom) : Math.min(w/span,h/height)*(mini?1:this.zoom))
     // Pan in the image plane. The camera must not climb a cliff when crossing it.
-    const hw=Math.min(W/2,w/(2*S)),hh=Math.min(angled?53:58,h/(2*S))
+    const hw=Math.min(span/2,w/(2*S)),hh=Math.min(height/2,h/(2*S))
     const aim=f?(f.camera?f:project(f)):{x:90,y:angled?57:58}
-    const x=clamp(aim.x,hw,W-hw),y=clamp(aim.y,(angled?4:0)+hh,(angled?110:H)-hh)
+    const x=clamp(aim.x,hw-pad,W+pad-hw),y=clamp(aim.y,(angled?4:0)+hh-pad,(angled?110:H)+pad-hh)
     this.bounds={x:x-hw,y:y-hh,w:hw*2,h:hh*2}
     const center={x,y}
     this.ox = w / 2 - x * S
@@ -439,6 +449,18 @@ export class MapView {
     if(lastOps!==g.ops||lastMap!==g.terrainId||!painted&&loaded()){lastMap=g.terrainId;lastOps=g.ops;bg=terrain(lastMap,lastOps);painted=loaded();surface=null}
     if(angled&&!surface)surface=relief(bg,lastMap)
     const world=angled?surface.canvas:bg
+    if(pad){
+      const outline=[[-pad,-pad],[W+pad,-pad],[W+pad,H+pad],[-pad,H+pad]]
+      poly(c,outline.flatMap(([x,y])=>{const p=project({x,y});return [p.x,p.y]}),'#020815','#40718c',.24)
+      const rand=rng(821)
+      for(let i=0;i<(mini?90:380);i++){
+        const side=i%4,a=rand(),b=rand()*pad
+        const p=project(side<2?{x:side?W+b:-b,y:a*H}:{x:a*span-pad,y:side===2?-b:H+b})
+        const r=i%7?.1:.22
+        c.fillStyle=i%5?'#7db3e677':'#ffdeabcc'
+        c.fillRect(p.x,p.y,r,r)
+      }
+    }
     c.drawImage(world, 0, 0, W, H)
     c.fillStyle = '#01071669'
     c.fillRect(0, 0, W, H)
@@ -650,7 +672,7 @@ export class MapView {
       c.beginPath()
       for(const [x,y] of [[a.x,a.y],[a.x+a.w,a.y],[a.x+a.w,a.y+a.h],[a.x,a.y+a.h]]){
         const p=inverse(x,y,this.viewport.terrainId==null?null:surface?.depth)
-        c.lineTo(clamp(p.x,0,W),clamp(p.y,0,H))
+        c.lineTo(clamp(p.x,-pad,W+pad),clamp(p.y,-pad,H+pad))
       }
       c.closePath();c.stroke()
     }

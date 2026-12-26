@@ -8,10 +8,11 @@ const rise=Math.sqrt(1-tilt*tilt)
 const widthAt=y=>.84+.16*y/H
 const smooth=t=>{const f=clamp(t,0,1);return f*f*(3-2*f)}
 export function altitude(map,x,y){
- if(map==null)return 0
+ if(map==null||x<0||x>W||y<0||y>H)return 0
  if(x>90){x=W-x;y=H-y}
  if(x>=bank){
    const gap=bridges[map].some(([m,h])=>Math.abs(y-m)<=h)
+   if(!gap&&map===1)return smooth((x-bank)*.65)*(6+.8*Math.sin(y*2)+Math.sin(y*.73+x))
    if(!gap)return -5*smooth((x-bank)*.82)
  }
  let z=terraceHeight(map,x,y)
@@ -26,7 +27,7 @@ export const at=(map,p)=>map==null?{x:p.x,y:p.y}:project(p.x,p.y,altitude(map,p.
 const px=12,cols=W*px,rows=H*px
 export function inverse(x,y,depth){
  if(!depth)return {x,y}
- const z=(depth[clamp(Math.floor(y*px),0,rows-1)*cols+clamp(Math.floor(x*px),0,cols-1)]-100)/10
+ const z=x<0||x>=W||y<0||y>=H?0:(depth[clamp(Math.floor(y*px),0,rows-1)*cols+clamp(Math.floor(x*px),0,cols-1)]-100)/10
  const wy=58+(y-58+rise*z)/tilt
  return {x:90+(x-90)/widthAt(wy),y:wy}
 }
@@ -70,14 +71,14 @@ export function relief(texture:HTMLCanvasElement,map:number){
        const strata=(z+.26*Math.sin(u*.91+v))%1.3
        const shade=(edge?.83:1.35)*(strata>.99?1.48:1)*(.95+.16*Math.sin(u*1.85+v))
        const warm=map===1,rift=map===2
-       r=((warm?78:rift?51:19)+z+cracks)*shade
-       g=((warm?39:rift?24:47)+z*2+cracks)*shade
-       b=((warm?25:rift?66:64)+z*2+cracks)*shade
+       r=((warm?78:rift?46:19)+z+cracks)*shade
+       g=((warm?39:rift?78:47)+z*2+cracks)*shade
+       b=((warm?25:rift?53:64)+z*2+cracks)*shade
      }else if(z<0){
        const wave=Math.cos((u-90)*1.3+Math.sin(v*.63)+.32*Math.cos(v*3))
        const glow=(.58+.23*wave+.19*Math.sin(v*.49+u))*(1-Math.abs(u-90)/8)
        if(map===1){r+=35+68*glow;g+=15+36*glow;b+=7}
-       else if(map===2){r+=76+225*glow;g+=110*glow**3;b+=31+45*glow}
+       else if(map===2){r+=18*glow;g+=66+143*glow;b+=42+95*glow}
        else {g+=42+115*glow;b+=62+116*glow}
      }
      const pos=id*4
