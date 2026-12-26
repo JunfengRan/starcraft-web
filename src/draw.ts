@@ -569,7 +569,7 @@ export class MapView {
         this.tag('建造 #'+u.id,project(u).x,project(u).y+Math.max(3,28/S),gold)
       }
     }
-    for(const z of g.zones)if(!mini&&!['scan','creep'].includes(z.type)&&(this.view===2||z.owner===s.id||yours.some(u=>dist(u,z)<10))){
+    for(const z of g.zones)if(!mini&&!['scan','creep','wither'].includes(z.type)&&(this.view===2||z.owner===s.id||yours.some(u=>dist(u,z)<10))){
       ring(z,z.r,g.time<z.start?'#faba3422':'#927aff65',z.owner?'#ff9673':'#ab9aff',.16)
     }
     for (let shot of g.shots.concat(g.missiles)) {

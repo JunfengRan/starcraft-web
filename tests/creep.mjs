@@ -47,3 +47,17 @@ console.log('Independent inject, creep propagation, removal and movement passed'
  assert(g.command('skill',{k:'unload',members:[ship.id]}))
  assert.equal(q.cargo,0);assert.equal(s.cap,cap)
 }
+{
+ const g=new Game({race:'Z',enemy:'Z',mmr:6200,n:1,seed:11,style:0,map:1})
+ const u=Object.assign(g.me.spawn('mite'),{x:157,y:23,order:'move',dest:{x:152,y:23}})
+ g.act(g.me,[],[])
+ assert(157-u.x>.5,'shared creep accelerates either side in a mirror')
+ const z=new Game({race:'T',enemy:'Z',mmr:6200,n:1,seed:11,style:0,map:1})
+ const b=z.me.newBuilding('gate',0,true,{x:21.5,y:94.5})
+ assert(z.command('liftOff',{ids:[b.id]}))
+ const p={x:156,y:23}
+ Object.assign(b,p)
+ assert(!z.command('land',{ids:[b.id],point:p}))
+ assert.equal(z.me.flightBlock(b),'')
+ assert(z.command('land',{ids:[b.id],point:{x:21.5,y:94.5}}))
+}

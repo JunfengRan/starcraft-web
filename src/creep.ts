@@ -41,6 +41,11 @@ export function creepField(s){
 export function rooted(s,p){
  return !!creepField(s).cells[Math.floor(p.x)+Math.floor(p.y)*180]
 }
+// Both sides in a mirror can use the same living ground. Ownership still
+// controls vision, propagation and which player can see each buried tumor.
+export function covered(g,p){
+ return g.sides.some(s=>s.race==='Z'&&rooted(s,p))
+}
 export function seedTumor(s,p){
  const site=[...s.game.sites].sort((a,b)=>dist(a,p)-dist(b,p))[0]
  const b=s.newBuilding('tumor',site.id,true,p)
@@ -56,13 +61,21 @@ export function grow(s){
    // Bud once towards a free edge, preferring routes to mid-map.
    const d=s.direction
    const offsets=[[9,-4],[9,0],[8,-6],[8,6],[5,-8],[2,-9],[5,8],[-3,-9]]
+   let best=null,score=-Infinity
    for(const [dx,dy] of offsets){
      const p={x:b.x+d*dx,y:b.y+d*dy}
      if(p.x<3||p.y<3||p.x>177||p.y>113||(p.x-90)*d>7||!rooted(s,p))continue
      if(s.buildings.some(v=>dist(v,p)<(v.kind==='tumor'?7:v.r+1)))continue
      if(s.bases.some(v=>dist(v,p)<12))continue
-     b.spent=true;seedTumor(s,p);return
+     // Fill the uncovered approaches to the centre and nearby expansions.
+     // A second strand should fan out rather than duplicate the first.
+     let fresh=0
+     for(const [i,j] of offsets)if(p.y+j*d>0&&p.y+j*d<116&&!s.game.blocked(p.x+i*d,p.y+j*d)&&
+       !rooted(s,{x:p.x+i*d,y:p.y+j*d}))fresh++
+     const utility=dx+fresh*2-Math.abs(p.y-58)*.12
+     if(utility>score){score=utility;best=p}
    }
+   if(best){b.spent=true;seedTumor(s,best);return}
    b.spreadAt=s.now+10
  }
 }

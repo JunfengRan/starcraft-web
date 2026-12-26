@@ -1709,6 +1709,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function rooted(s, p) {
     return !!creepField(s).cells[Math.floor(p.x) + Math.floor(p.y) * 180];
   }
+  function covered(g2, p) {
+    return g2.sides.some((s) => s.race === "Z" && rooted(s, p));
+  }
   function seedTumor(s, p) {
     const site = [...s.game.sites].sort((a, b2) => dist(a, p) - dist(b2, p))[0];
     const b = s.newBuilding("tumor", site.id, true, p);
@@ -1723,13 +1726,23 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (b.spreadAt > s.now || b.spent) continue;
       const d = s.direction;
       const offsets = [[9, -4], [9, 0], [8, -6], [8, 6], [5, -8], [2, -9], [5, 8], [-3, -9]];
+      let best = null, score = -Infinity;
       for (const [dx, dy] of offsets) {
         const p = { x: b.x + d * dx, y: b.y + d * dy };
         if (p.x < 3 || p.y < 3 || p.x > 177 || p.y > 113 || (p.x - 90) * d > 7 || !rooted(s, p)) continue;
         if (s.buildings.some((v) => dist(v, p) < (v.kind === "tumor" ? 7 : v.r + 1))) continue;
         if (s.bases.some((v) => dist(v, p) < 12)) continue;
+        let fresh = 0;
+        for (const [i, j] of offsets) if (p.y + j * d > 0 && p.y + j * d < 116 && !s.game.blocked(p.x + i * d, p.y + j * d) && !rooted(s, { x: p.x + i * d, y: p.y + j * d })) fresh++;
+        const utility = dx + fresh * 2 - Math.abs(p.y - 58) * 0.12;
+        if (utility > score) {
+          score = utility;
+          best = p;
+        }
+      }
+      if (best) {
         b.spent = true;
-        seedTumor(s, p);
+        seedTumor(s, best);
         return;
       }
       b.spreadAt = s.now + 10;
@@ -1755,7 +1768,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     return selected.length ? selected : list;
   }
   function onCreep(s, p) {
-    if (s.game.ops) return rooted(s, p);
+    if (s.game.ops) return covered(s.game, p);
     return s.bases.some((b) => dist(p, b) < 16) || s.game.zones.some((z) => z.type === "creep" && z.owner === s.id && dist(p, z) <= z.r);
   }
   function boostable(s, b) {
@@ -2498,9 +2511,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       const groups2 = new Set(available2.map((u) => u.group));
       for (const [key2, id] of this.auto) if (!groups2.has(id)) this.auto.delete(key2);
-      const covered = new Set(this.auto.values());
+      const covered2 = new Set(this.auto.values());
       for (const group of [...groups2].sort((a, b) => a - b)) {
-        if (covered.has(group)) continue;
+        if (covered2.has(group)) continue;
         const squad = available2.filter((u) => u.group === group);
         if ([...this.custom.values()].some((ids) => ids.size === squad.length && squad.every((u) => ids.has(u.id)))) continue;
         const key2 = this.digits.find((k) => !this.custom.has(k) && !this.auto.has(k));
@@ -2990,6 +3003,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (k === "base" && !sites5.some((v) => dist(p, v) < 4)) return "请靠近矿区";
     if (k === "gas" && !sites5.some((v) => Math.abs(v.x - p.x) < 2 && Math.abs(Math.abs(v.y - p.y) - 8) < 2)) return "请对准瓦斯";
     for (let x = p.x - r + 0.5; x < p.x + r; x++) for (let y = p.y - r + 0.5; y < p.y + r; y++) if (ground(s.game.terrainId, x, y, s.game.ops)) return "地形阻挡";
+    if (s.game.ops && s.race !== "Z" && k !== "gas" && (!preview2 || s.units.concat(s.buildings).some((u) => !u.dead && !u.cargo && dist(u, p) < 11)) && covered(s.game, p))
+      return "菌毯覆盖";
     const overlaps2 = (b) => Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) < r + b.r;
     if (s.game.rocks.some(overlaps2) || s.game.sides.some((a) => a.buildings.some((b) => !b.dead && !b.air && (!preview2 || s === a || s.visible.has(b.id)) && overlaps2(b)))) return "位置已占用";
     if (!s.legal(k, p)) return s.race === "P" ? "缺少供能" : "缺少菌毯";
@@ -10419,7 +10434,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         if (s.levels[{ banshee: "rotors", prism: "gravity", observer: "boosters", void: "flux", ultra: "synthesis" }[u.kind]]) spd *= 1.35;
         if (["cap", "transportCap", "overseer"].includes(u.kind) && s.levels.sacs) spd *= u.kind === "overseer" ? 1.5 : 3;
-        if (this.ops && s.race === "Z" && !u.air && !u.building && u.kind !== "worker" && rooted(s, u))
+        if (this.ops && s.race === "Z" && !u.air && !u.building && u.kind !== "worker" && covered(this, u))
           spd *= u.kind === "queen" ? 2.7 : 1.3;
         if (u.locked && u.locked.until > t && u.locked.at <= t) {
           const v = foes.find((v2) => v2.id === u.locked.id && near(v2, u, 15));
@@ -11782,7 +11797,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           this.tag("建造 #" + u.id, project2(u).x, project2(u).y + Math.max(3, 28 / S), gold);
         }
       }
-      for (const z of g2.zones) if (!mini2 && !["scan", "creep"].includes(z.type) && (this.view === 2 || z.owner === s.id || yours.some((u) => dist(u, z) < 10))) {
+      for (const z of g2.zones) if (!mini2 && !["scan", "creep", "wither"].includes(z.type) && (this.view === 2 || z.owner === s.id || yours.some((u) => dist(u, z) < 10))) {
         ring(z, z.r, g2.time < z.start ? "#faba3422" : "#927aff65", z.owner ? "#ff9673" : "#ab9aff", 0.16);
       }
       for (let shot of g2.shots.concat(g2.missiles)) {
@@ -13037,7 +13052,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
   function intel(s, known) {
     let obs = g.sides[1 - s.id], list = known ? g.known(obs) : s.units.concat(s.buildings);
-    let b = list.filter((u) => u.building).map((u) => ({ ...u, kind: u.stage || u.kind })), army = list.filter((u) => !u.building && !["worker", "cap", "transportCap"].includes(u.kind) && !u.cargo);
+    let b = list.filter((u) => u.building && u.kind !== "tumor").map((u) => ({ ...u, kind: u.stage || u.kind })), army = list.filter((u) => !u.building && !["worker", "cap", "transportCap"].includes(u.kind) && !u.cargo);
     const prod = b.filter((u) => ["gate", "base", "vr", "vs", "fac", "port", "lair", "hive", "orbital", "planet"].includes(u.kind));
     let techs = b.filter((u) => tech[s.race].includes(u.kind) && ![arms[s.race], "armory", "battery", "turret", "spore"].includes(u.kind) && !prod.includes(u));
     const line2 = (title, v) => '<div class="fact"><small>' + title + "</small><div>" + (v || "—") + "</div></div>";

@@ -1,4 +1,4 @@
-import {rooted,seedTumor} from './creep'
+import {covered,seedTumor} from './creep'
 import {blocked,dist} from './rules'
 
 export const macroSkills={
@@ -16,7 +16,7 @@ export function casters(s,ids=[]){
  return selected.length?selected:list
 }
 export function onCreep(s,p){
- if(s.game.ops)return rooted(s,p)
+ if(s.game.ops)return covered(s.game,p)
  return s.bases.some(b=>dist(p,b)<16)||s.game.zones.some(z=>z.type==='creep'&&z.owner===s.id&&dist(p,z)<=z.r)
 }
 export function boostable(s,b){

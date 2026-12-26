@@ -2,7 +2,7 @@ import {splash} from './splash'
 import {regroup,disengage,microStep} from './maneuver'
 import {patrol} from './control'
 import {watchRoutes} from './zerg'
-import {rooted,grow} from './creep'
+import {rooted,grow,covered} from './creep'
 import {defend} from './defense'
 import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
 import {strategyFor,assess,recover} from './adaptation'
@@ -682,7 +682,7 @@ export class Game {
       if(u.buried){u.hp=Math.min(u.max,u.hp+(s.levels.tunnel?.7:.1));if(u.dest&&spd)this.path(u,u.dest,spd);continue}
       if(s.levels[{banshee:'rotors',prism:'gravity',observer:'boosters',void:'flux',ultra:'synthesis'}[u.kind]])spd*=1.35
       if(['cap','transportCap','overseer'].includes(u.kind)&&s.levels.sacs)spd*=u.kind==='overseer'?1.5:3
-      if(this.ops&&s.race==='Z'&&!u.air&&!u.building&&u.kind!=='worker'&&rooted(s,u))
+      if(this.ops&&s.race==='Z'&&!u.air&&!u.building&&u.kind!=='worker'&&covered(this,u))
         spd*=u.kind==='queen'?2.7:1.3
       if(u.locked&&u.locked.until>t&&u.locked.at<=t){
         const v=foes.find(v=>v.id===u.locked.id&&near(v,u,15))

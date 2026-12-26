@@ -800,7 +800,7 @@ function summary(list,s){
 }
 function intel(s,known){
  let obs=g.sides[1-s.id],list=known?g.known(obs):s.units.concat(s.buildings)
- let b=list.filter(u=>u.building).map(u=>({...u,kind:u.stage||u.kind})),army=list.filter(u=>!u.building&&!['worker','cap','transportCap'].includes(u.kind)&&!u.cargo)
+ let b=list.filter(u=>u.building&&u.kind!=='tumor').map(u=>({...u,kind:u.stage||u.kind})),army=list.filter(u=>!u.building&&!['worker','cap','transportCap'].includes(u.kind)&&!u.cargo)
  const prod=b.filter(u=>['gate','base','vr','vs','fac','port','lair','hive','orbital','planet'].includes(u.kind))
  let techs=b.filter(u=>tech[s.race].includes(u.kind)&&![arms[s.race],'armory','battery','turret','spore'].includes(u.kind)&&!prod.includes(u))
  const line=(title,v)=>'<div class="fact"><small>'+title+'</small><div>'+(v||'—')+'</div></div>'

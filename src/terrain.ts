@@ -1,3 +1,4 @@
+import {covered} from './creep'
 import {sites as originals,dist,clamp,D} from './rules'
 export const maps=['暮光高地','双翼荒原','碎星峡谷']
 // Indices 3–5 retain the previous geometry for saved games. Map choice
@@ -142,6 +143,9 @@ export function problem(s,k,p,preview=false){
  if(k==='base'&&!sites.some(v=>dist(p,v)<4))return '请靠近矿区'
  if(k==='gas'&&!sites.some(v=>Math.abs(v.x-p.x)<2&&Math.abs(Math.abs(v.y-p.y)-8)<2))return '请对准瓦斯'
  for(let x=p.x-r+.5;x<p.x+r;x++)for(let y=p.y-r+.5;y<p.y+r;y++)if(ground(s.game.terrainId,x,y,s.game.ops))return '地形阻挡'
+ if(s.game.ops&&s.race!=='Z'&&k!=='gas'&&(!preview||
+   s.units.concat(s.buildings).some(u=>!u.dead&&!u.cargo&&dist(u,p)<11))&&covered(s.game,p))
+   return '菌毯覆盖'
  const overlaps=b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y))<r+b.r
  if(s.game.rocks.some(overlaps)||s.game.sides.some(a=>a.buildings.some(b=>!b.dead&&!b.air&&(!preview||s===a||s.visible.has(b.id))&&overlaps(b))))return '位置已占用'
  if(!s.legal(k,p))return s.race==='P'?'缺少供能':'缺少菌毯'
