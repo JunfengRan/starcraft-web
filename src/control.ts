@@ -24,7 +24,7 @@ export function patrol(g,s,army){
  const types={Z:['mite'],T:['buggy','reaper','rifle'],P:['ray','adept']}[s.race]
  // Let arriving fast units relieve infantry instead of leaving a full
  // patrol roster locked to its first members until all of them die.
- const pool=attackers.filter(u=>types.includes(u.kind)&&(u.patrol||!u.dest||dist(u,s.home)<30))
+ const pool=attackers.filter(u=>(!g.formation||!u.column&&!u.raidUntil)&&types.includes(u.kind)&&(u.patrol||!u.dest||dist(u,s.home)<30))
  pool.sort((a,b)=>types.indexOf(a.kind)-types.indexOf(b.kind)||Number(!!b.patrol)-Number(!!a.patrol))
  const want=Math.min(s.race==='Z'?5:4,Math.max(pool.length>=3?2:1,Math.floor(attackers.length*.28)))
  const team=pool.slice(0,want)

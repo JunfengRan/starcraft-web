@@ -1,4 +1,4 @@
-import {clamp,dist,value} from './rules'
+import {D,clamp,dist,value} from './rules'
 import {weapon} from './tactics'
 
 // Local threats share a reinforcement budget. Only visible enemies enter the
@@ -22,7 +22,7 @@ export function defend(g,s,contacts){
  const army=s.army.filter(u=>u.order!=='drop'&&!u.carry?.length)
  const reserved=new Set()
  if(threats.length){
-   const pool=army.map(u=>({u,d:weapon(s,u)})).filter(({d})=>d?.atk)
+   const pool=army.map(u=>({u,d:g.formation&&!u.mode&&['mine','lurker'].includes(u.kind)?D[u.kind]:weapon(s,u)})).filter(({d})=>d?.atk)
    const total=pool.reduce((a,{u})=>a+power(u),0)
    const demand=threats.reduce((a,z)=>a+z.need,0)
    const crisis=demand>=total*.75||s.bases.some(b=>b.hp<b.max*.33&&b.damageAt>t-4)
@@ -41,7 +41,8 @@ export function defend(g,s,contacts){
          const active=u.dest&&['attack','kite','push','raid','flank'].includes(u.order)
          const committed=active&&!u.guard&&range>24
          const returning=u.guard&&dist(z.target,u.guard)<14
-         const score=range/Math.max(1,d.speed||0)+(committed?12:0)-(returning?3:0)
+         const split=g.formation&&!crisis&&u.column&&['tank','spire','lurker'].includes(u.kind)&&range>16
+         const score=(split?40:0)+range/Math.max(1,d.speed||0)+(committed?12:0)-(returning?3:0)
          return {u,score}
        }).sort((a,b)=>a.score-b.score)
    }

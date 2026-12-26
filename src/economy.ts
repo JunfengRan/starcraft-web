@@ -321,7 +321,8 @@ export class Side {
  }
  sourcesFor(k,q){
  if(this.game.strategic&&this.bot&&['lurker','ravager','bomb'].includes(k)){
-   return this.army.filter(u=>u.kind===morph[k]&&!u.mode&&!u.guard&&!u.patrol&&!u.withdraw)
+   return this.army.filter(u=>u.kind===morph[k]&&!u.mode&&!u.guard&&!u.patrol&&!u.withdraw&&
+       (!this.game.formation||!u.raidUntil&&this.bases.some(b=>dist(b,u)<22)))
      .sort((a,b)=>dist(a,this.home)-dist(b,this.home)).slice(0,1)
  }
  if(this.game.ops&&morph[k]==='cap'){
@@ -580,6 +581,7 @@ export class Side {
    if(location.walk){u.dest=this.destination;u.order=this.game.oldCombat?'move':'attack'}
    continue
  }
+ if(origin&&this.game.formation&&this.bot){u.column=origin.column;u.lane=origin.lane}
  if(origin){u.paid=j.origin.reduce((a,v)=>[a[0]+v.paid[0],a[1]+v.paid[1]],[d.m,d.g]);Object.assign(u,{x:origin.x,y:origin.y,group:origin.group,order:origin.order,dest:origin.dest})}
  else if(k!=='worker'&&!(this.game.ops&&['cap','queen'].includes(k))&&(this.rallyPoint||this.rally!==b.site)){u.dest=this.destination;u.order=this.game.oldCombat?'move':'attack'}
  }

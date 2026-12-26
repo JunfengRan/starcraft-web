@@ -102,3 +102,26 @@ for(const enemy of 'TZP'){
  g.step++;g.act(s,[tank,farm],[])
  assert(scout.ret&&scout.dest===s.home)
 }
+// The heavy weapons are deliberately first in production order. Even with
+// no known enemy buildings, they must never enter a flanking or search squad.
+for(const [race,heavy,fast] of [['T','tank','buggy'],['P','spire','ray'],['Z','lurker','mite']]){
+ const g=new Game({race:'T',enemy:race,map:0,n:1,mmr:6500,bot:6500,style:2,seed:10})
+ const s=g.ai
+ g.step=6010
+ const put=k=>Object.assign(s.spawn(k),{x:135,y:41})
+ const core=[put(heavy),put(heavy),put(heavy)]
+ const mobile=Array.from({length:16},()=>put(fast))
+ g.strategy()
+ const flank=mobile.filter(u=>u.raidUntil>g.time)
+ assert(flank.length>=2&&flank.length<=4)
+ assert(core.every(u=>u.column&&u.order==='attack'&&u.lane===core[0].lane))
+ assert(mobile.some(u=>u.column&&u.dest.x===core[0].dest.x))
+ g.step+=410
+ g.manageBot()
+ assert(flank.every(u=>!u.raidUntil&&u.column))
+ Object.assign(core[0],{x:85,y:58})
+ g.step+=10;g.manageBot()
+ assert(core[0].joining)
+ assert(mobile.some(u=>u.column&&dist(u,core[0].dest)<1))
+}
+console.log('Heavy units retain escorts, mobile raids expire and stragglers rejoin')

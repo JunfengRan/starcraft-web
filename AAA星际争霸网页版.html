@@ -1530,8 +1530,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   variant("Z", "gate", "分裂池", 200, 46, 1e3);
   variant("Z", "gas", "萃取房", 25, 21, 500);
   variant("Z", "gun", "脊针爬虫", 100, 36, 300, 0, "gate");
-  function unit(k, name, factory, req, m, g2, t, supply, hp, shield, armor, atk, range, speed2, reload, flags = "", aoe = 0, hits = 1, heavy = 0, light = 0) {
-    D[k] = { k, name, factory, req, m, g: g2, t, supply, hp, shield, armor, atk, range, speed: speed2, reload, air: flags.includes("F"), aa: flags.includes("A"), onlyAir: flags.includes("X"), heavy: flags.includes("H"), aoe, hits, bonus: heavy, light };
+  function unit(k, name, factory, req, m, g2, t, supply, hp, shield, armor, atk, range, speed2, reload, flags = "", aoe = 0, hits = 1, heavy2 = 0, light = 0) {
+    D[k] = { k, name, factory, req, m, g: g2, t, supply, hp, shield, armor, atk, range, speed: speed2, reload, air: flags.includes("F"), aa: flags.includes("A"), onlyAir: flags.includes("X"), heavy: flags.includes("H"), aoe, hits, bonus: heavy2, light };
   }
   unit("worker", "SCV", "base", "", 50, 0, 12, 1, 45, 0, 0, 5, 0.2, 3.94, 1.07);
   variant("P", "worker", "探机", 50, 12, 20, 20);
@@ -3186,7 +3186,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const attackers = army.filter((u) => !u.guard && !u.mode && !(u.withdraw > t) && !u.cargo && D[u.kind].atk);
     if (t % 4 || t < 90 || attackers.length < 2) return;
     const types = { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["ray", "adept"] }[s.race];
-    const pool = attackers.filter((u) => types.includes(u.kind) && (u.patrol || !u.dest || dist(u, s.home) < 30));
+    const pool = attackers.filter((u) => (!g2.formation || !u.column && !u.raidUntil) && types.includes(u.kind) && (u.patrol || !u.dest || dist(u, s.home) < 30));
     pool.sort((a, b) => types.indexOf(a.kind) - types.indexOf(b.kind) || Number(!!b.patrol) - Number(!!a.patrol));
     const want = Math.min(s.race === "Z" ? 5 : 4, Math.max(pool.length >= 3 ? 2 : 1, Math.floor(attackers.length * 0.28)));
     const team = pool.slice(0, want);
@@ -3645,20 +3645,20 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const stealth = known.find((o) => ["dark", "mine", "lurker", "banshee"].includes(o.kind));
     const warning = known.find((o) => ["lurkerDen", "shrine", "slab"].includes(o.kind));
     const sky = known.filter((o) => o.air && !["cap", "observer", "overseer", "prism", "lift", "raven"].includes(o.kind));
-    const heavy = sky.find((o) => ["carrier", "cruiser", "mothership", "brood", "tempest"].includes(o.kind));
+    const heavy2 = sky.find((o) => ["carrier", "cruiser", "mothership", "brood", "tempest"].includes(o.kind));
     const skill = clamp(s.mmr / 6e3, 0.25, 1);
     const answers = s.route.row?.answers || [];
     const evidence = answers.find(([, tags]) => tags.some((k) => seen(k === "VS" ? "vs" : k)));
     const prior = answers.reduce((n, [pct, tags]) => n + (tags.some((k) => ["bat", "VS", "carrier", "cruiser"].includes(k)) ? pct / 100 : 0), 0);
-    const risk3 = heavy ? 1 : Math.min(1, sky.length * 0.28 + (seen("beacon") || seen("fusion")?.done ? 0.65 : seen("vs") || seen("sky")?.done ? 0.26 : 0) + prior * 0.35);
+    const risk3 = heavy2 ? 1 : Math.min(1, sky.length * 0.28 + (seen("beacon") || seen("fusion")?.done ? 0.65 : seen("vs") || seen("sky")?.done ? 0.26 : 0) + prior * 0.35);
     const uncertain = t < s.unexplained?.until;
     const needs = !!(stealth || uncertain || warning && skill * (warning.kind === "slab" ? 0.45 : 0.9) > 0.4);
     const air = risk3 * (0.75 + skill * 0.25) > 0.52;
     const before = s.counter;
-    const target = uncertain ? s.unexplained : stealth || heavy || sky[0] || warning || s.home;
+    const target = uncertain ? s.unexplained : stealth || heavy2 || sky[0] || warning || s.home;
     const cost4 = s.race === "T" ? 250 : s.race === "P" ? 150 : 100;
     const anticipate = prior * skill * (s.workers * 25 + 100) > cost4 && !known.some((o) => ["shell", "armor", "tank"].includes(o.kind));
-    s.counter = { needs, air, heavy: !!heavy, anticipate, prior, at: t, x: target.x, y: target.y, response: evidence?.[2] || [] };
+    s.counter = { needs, air, heavy: !!heavy2, anticipate, prior, at: t, x: target.x, y: target.y, response: evidence?.[2] || [] };
     if (g2.formation && s.race === "Z" && g2.me.race === "T") {
       const marines = known.filter((o) => o.kind === "rifle").length;
       const bio = marines + known.filter((o) => o.kind === "armor").length;
@@ -4196,6 +4196,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     return true;
   }
   function regroup(g2, s) {
+    if (g2.formation) rejoin(g2, s);
     const formations = /* @__PURE__ */ new Map();
     for (const u of s.army) {
       u.pace = 1;
@@ -4208,7 +4209,15 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     for (const line2 of formations.values()) {
       if (line2.length < 2) continue;
       line2.sort((a, b) => a.remaining - b.remaining);
-      const back = line2[Math.floor(line2.length * 0.7)].remaining;
+      let back = line2[Math.floor(line2.length * 0.7)].remaining;
+      if (g2.formation) {
+        const siege = line2.filter((v) => heavy(v.u));
+        if (siege.length) {
+          const tail = siege[Math.floor(siege.length * 0.75)].remaining;
+          if (tail - back < 25) back = Math.max(back, tail);
+          for (const v of siege) if (v.remaining + 2 < back) v.u.pace = 0.6;
+        }
+      }
       for (const { u, remaining } of line2) {
         const gap = back - remaining;
         if (gap > 4 && gap < 27 && remaining > 6) u.pace = clamp(1 - (gap - 4) / 5, 0, 1);
@@ -4235,6 +4244,92 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     s.lastKite = g2.step;
     g2.record("kite", s.id, group.length, lead.x, lead.y);
   }
+  var mobile = ["mite", "buggy", "reaper", "adept", "ray", "bat", "banshee", "racer"];
+  var heavy = (u) => ["tank", "spire", "lurker", "thor", "ultra"].includes(u.kind);
+  var groundFighter = (u) => !u.air && D[u.kind].atk && !["mine", "worker", "queen"].includes(u.kind);
+  function waveReady(g2, army, ready, opening) {
+    const fresh = ready.filter((u) => !(u.raidUntil > g2.time) && !u.carry?.length && !(u.fireMission > g2.time));
+    const fighters = fresh.filter((u) => D[u.kind].atk);
+    if (fighters.length < (opening ? 3 : 5) && g2.time - g2.lastWave < 80) return [];
+    if (fighters.length < 2) return [];
+    const s = g2.ai;
+    const screen = fighters.filter((u) => groundFighter(u) && !heavy(u) && u.kind !== "bomb");
+    if (fighters.some((u) => u.kind === "bomb") && screen.length < 3 && g2.time - g2.lastWave < 90) return [];
+    if (s.counter?.banes && s.bases.length >= 2 && s.army.filter(groundFighter).length < 14 && (s.bases.length < 3 || s.workers < 45) && opening?.reason !== "timing") return [];
+    if (g2.view(s).filter((o) => !o.building && !o.mining && D[o.kind].atk && s.bases.some((b) => dist(o, b) < 36)).length >= 4 && fighters.length < 12) return [];
+    if (fighters.some(heavy) && fighters.filter(groundFighter).length < 3 && g2.time - g2.lastWave < 80) return [];
+    return fresh;
+  }
+  function march(g2, s, army, ready, goal, bases, slots3) {
+    const t = g2.time;
+    const previous = s.advance;
+    const active = previous && previous.until > t && army.some((u) => u.column && u.dest && dist(u, goal) > 8);
+    if (active) goal = previous.goal;
+    const lane2 = active ? previous.lane : g2.opt.map === 1 ? 2 : 1;
+    if (!active) s.advance = { goal: { x: goal.x, y: goal.y }, lane: lane2, until: t + 70 };
+    const raiders = army.filter((u) => u.raidUntil > t);
+    if (slots3 > 1 && !raiders.length && ready.length >= 10) {
+      const pool = ready.filter((u) => mobile.includes(u.kind) && !u.mode && !u.column);
+      const lead = pool[0];
+      const party = pool.filter((u) => dist(u, lead) < 13).slice(0, Math.min(4, Math.floor(ready.length * 0.2)));
+      if (party.length >= 2) {
+        const flank = bases.find((b) => dist(b, goal) > 22) || g2.targetSite(g2.wave % 2 ? 3 : 1);
+        g2.assign(party, "raid", flank, lane2 === 2 ? 0 : 2);
+        for (const u of party) u.raidUntil = t + 40;
+        g2.record("flankRaid", s.id, party.map((u) => u.kind));
+      }
+    }
+    const line2 = army.filter((u) => !(u.raidUntil > t) && !u.cargo && !u.carry?.length && u.order !== "drop" && !(u.fireMission > t) && (ready.includes(u) || u.column && !active));
+    for (const u of line2) u.column = true;
+    g2.assign(line2, "attack", goal, lane2);
+    g2.record("column", s.id, line2.length, goal.x, goal.y);
+  }
+  function rejoin(g2, s) {
+    const plan = s.advance;
+    if (!plan) return;
+    const { goal, lane: lane2 } = plan;
+    const army = s.army.filter((u) => !u.guard && !u.patrol && !u.withdraw && u.order !== "drop" && !u.carry?.length && !(u.fireMission > g2.time) && !["queen", "worker", "cap", "transportCap"].includes(u.kind));
+    const threats = g2.view(s);
+    const safe = (u) => !threats.some((v) => !v.building && D[v.kind].atk && dist(u, v) < 16);
+    const reserves = [];
+    const marching = army.filter((u) => u.column && groundFighter(u) && !u.raidUntil);
+    const escorts = marching.filter((u) => !heavy(u) && u.kind !== "bomb");
+    for (const u of army) {
+      if (u.raidUntil > g2.time) continue;
+      if (u.raidUntil) {
+        delete u.raidUntil;
+        u.column = true;
+        g2.assign([u], "attack", goal, lane2);
+      }
+      if (!u.column) {
+        if (!u.dest && !u.mode && groundFighter(u) && dist(u, s.home) < 34) reserves.push(u);
+        continue;
+      }
+      if (heavy(u) && escorts.length && safe(u)) {
+        const escort = escorts.reduce((a, b) => dist(a, u) < dist(b, u) ? a : b);
+        if (dist(escort, u) > 11) {
+          if (u.mode && !cast(g2, s, [u], u.kind === "tank" ? "siege" : "burrow", u)) continue;
+          if (!u.dest || dist(u.dest, escort) > 4) g2.assign([u], "attack", escort);
+          u.joining = true;
+          continue;
+        }
+        if (u.joining) {
+          delete u.joining;
+          g2.assign([u], "attack", goal, lane2);
+        }
+      }
+      if (u.dest || dist(u, goal) < 6 || !safe(u)) continue;
+      if (u.mode) {
+        const key2 = { tank: "siege", lurker: "burrow", mine: "mine", liberator: "zone" }[u.kind];
+        if (!key2 || !cast(g2, s, [u], key2, u)) continue;
+      }
+      g2.assign([u], "attack", goal, lane2);
+    }
+    if (reserves.length >= 5 && plan.until > g2.time && marching.some((u) => u.dest) && !s.counter?.banes) {
+      for (const u of reserves) u.column = true;
+      g2.assign(reserves, "attack", goal, lane2);
+    }
+  }
 
   // src/defense.ts
   var power = (u) => Math.max(25, value(u.kind)) * clamp(u.hp / u.max, 0.35, 1);
@@ -4255,7 +4350,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length);
     const reserved = /* @__PURE__ */ new Set();
     if (threats.length) {
-      const pool = army.map((u) => ({ u, d: weapon(s, u) })).filter(({ d }) => d?.atk);
+      const pool = army.map((u) => ({ u, d: g2.formation && !u.mode && ["mine", "lurker"].includes(u.kind) ? D[u.kind] : weapon(s, u) })).filter(({ d }) => d?.atk);
       const total = pool.reduce((a, { u }) => a + power(u), 0);
       const demand = threats.reduce((a, z) => a + z.need, 0);
       const crisis = demand >= total * 0.75 || s.bases.some((b) => b.hp < b.max * 0.33 && b.damageAt > t - 4);
@@ -4271,7 +4366,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           const active = u.dest && ["attack", "kite", "push", "raid", "flank"].includes(u.order);
           const committed = active && !u.guard && range > 24;
           const returning = u.guard && dist(z.target, u.guard) < 14;
-          const score = range / Math.max(1, d.speed || 0) + (committed ? 12 : 0) - (returning ? 3 : 0);
+          const split = g2.formation && !crisis && u.column && ["tank", "spire", "lurker"].includes(u.kind) && range > 16;
+          const score = (split ? 40 : 0) + range / Math.max(1, d.speed || 0) + (committed ? 12 : 0) - (returning ? 3 : 0);
           return { u, score };
         }).sort((a, b) => a.score - b.score);
       }
@@ -9464,7 +9560,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
     sourcesFor(k, q) {
       if (this.game.strategic && this.bot && ["lurker", "ravager", "bomb"].includes(k)) {
-        return this.army.filter((u) => u.kind === morph[k] && !u.mode && !u.guard && !u.patrol && !u.withdraw).sort((a, b) => dist(a, this.home) - dist(b, this.home)).slice(0, 1);
+        return this.army.filter((u) => u.kind === morph[k] && !u.mode && !u.guard && !u.patrol && !u.withdraw && (!this.game.formation || !u.raidUntil && this.bases.some((b) => dist(b, u) < 22))).sort((a, b) => dist(a, this.home) - dist(b, this.home)).slice(0, 1);
       }
       if (this.game.ops && morph[k] === "cap") {
         return this.army.filter((u) => u.kind === "cap" && !u.carry?.length && (!q.ids?.length || q.ids.includes(u.id))).sort((a, b) => dist(a, this.home) - dist(b, this.home)).slice(0, 1);
@@ -9834,6 +9930,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
               u.order = this.game.oldCombat ? "move" : "attack";
             }
             continue;
+          }
+          if (origin && this.game.formation && this.bot) {
+            u.column = origin.column;
+            u.lane = origin.lane;
           }
           if (origin) {
             u.paid = j.origin.reduce((a, v) => [a[0] + v.paid[0], a[1] + v.paid[1]], [d.m, d.g]);
@@ -10444,7 +10544,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
     scout(s, site, kind = "worker", from = s.home.site) {
-      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind && (!this.ops || !u2.guard && !u2.mode && !u2.withdraw && !u2.patrol && (!this.strategic || kind === "changeling" || s.bases.some((b) => dist(u2, b) < 25))));
+      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind && (!this.ops || !u2.guard && !u2.mode && !u2.withdraw && !u2.patrol && (!this.formation || !u2.column && !u2.raidUntil) && (!this.strategic || kind === "changeling" || s.bases.some((b) => dist(u2, b) < 25))));
       if (!u) return false;
       if (this.strategic) {
         u.sortie = this.time;
@@ -10739,7 +10839,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         return;
       }
       let time = Math.max(94, plan.mark + [0, -8, 24, 40][plan.style] - (a.response === "抢攻" ? 25 : 0));
-      if (this.ops && army.length >= 4 && this.lastWave > 0 && t - this.lastWave < 25) {
+      if (this.ops && !this.formation && army.length >= 4 && this.lastWave > 0 && t - this.lastWave < 25) {
         const d = a.direction;
         const point2 = { x: d > 0 ? 58 : 122, y: d > 0 ? 72 : 44 };
         if (!this.blocked(point2.x, point2.y)) {
@@ -10760,6 +10860,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       if (t < time || t - this.lastWave < interval || !this.fieldRules && danger && t - this.lastWave < 100 || !opening && ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
         return;
+      if (this.formation) ready = waveReady(this, army, ready, opening);
       if (!ready.length) return;
       this.record("wave", a.id, this.wave + 1, a.response);
       this.wave++;
@@ -10772,7 +10873,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         this.record("initiative", a.id, opening.reason, goal.x, goal.y);
       }
       const count = slots(a.mmr);
-      if (!targets.length && ready.length > 26 && t > 510) {
+      if (!this.formation && !targets.length && ready.length > 26 && t > 510) {
         for (let j = 0; j < 7; j++)
           this.assign(
             ready.filter((_, i) => i % 7 === j),
@@ -10782,15 +10883,16 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         return;
       }
       let lift = ready.find((u) => u.kind === "lift" && (!this.strategic || army.filter((v) => v.kind === "lift").length >= 2));
-      if (count >= 2 && lift && ready.length >= 8) {
-        const cargo = ready.filter((u) => !u.air && (!this.strategic || ["rifle", "armor", "mine"].includes(u.kind) && !u.mode) && near(u, lift, 40)).slice(0, 4);
-        if (cargo.length) {
+      if (count >= 2 && lift && ready.length >= (this.formation ? 14 : 8)) {
+        const cargo = ready.filter((u) => !u.air && (!this.strategic || ["rifle", "armor", "mine"].includes(u.kind) && !u.mode) && near(u, lift, this.formation ? 7 : 40)).slice(0, 4);
+        if (cargo.length >= (this.formation ? 3 : 1)) {
           cargo.forEach((u) => u.cargo = lift.id);
           lift.carry = cargo;
           this.assign([lift], "drop", this.targetSite(0));
           ready = ready.filter((u) => !u.cargo && u !== lift);
         }
       }
+      if (this.formation) return march(this, a, army, ready, goal, bases, count);
       if (count > 1 && ready.length >= 7 && (!lift || count > 2 || !lift.carry)) {
         const group = ready.splice(0, Math.floor(ready.length * 0.34));
         this.assign(group, "raid", bases.find((x) => x.site !== goal.site) || this.targetSite(1), 2);
@@ -12870,7 +12972,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function shortcutHint(action) {
     if (!g || viewer || action.startsWith("group ") || action.startsWith("recall ")) return "";
     const label = keys.label(action, race);
-    if (!label || mobile()) return "";
+    if (!label || mobile2()) return "";
     return '<kbd class="keyHint">' + label + "</kbd>";
   }
   var pressing = null;
@@ -13186,7 +13288,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   var bindings = new ControlGroups();
   var commanding = false;
   var resumeWhenDone = false;
-  var mobile = () => compact.matches;
+  var mobile2 = () => compact.matches;
   var multi = false;
   var append = false;
   var compact = matchMedia("(orientation:landscape) and (max-height:560px), (pointer:coarse), (max-width:780px)");
@@ -13197,7 +13299,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   document.documentElement.addEventListener("pointerleave", stopPan);
   document.addEventListener("visibilitychange", stopPan);
   document.addEventListener("pointermove", (e) => {
-    if (!g || !main || e.pointerType !== "mouse" || e.buttons || modal.open || mobile() || e.target.closest("button,input,select,textarea,#miniMap,#commands,#tools,#squads kbd")) {
+    if (!g || !main || e.pointerType !== "mouse" || e.buttons || modal.open || mobile2() || e.target.closest("button,input,select,textarea,#miniMap,#commands,#tools,#squads kbd")) {
       stopPan();
       return;
     }
@@ -13207,10 +13309,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const board = document.querySelector(".deck");
     if (!board) return;
     const commands = el("commands");
-    board.classList.toggle("wideDock", !mobile());
-    const host = board.querySelector(mobile() && !viewer ? ".board" : ".dockBody");
+    board.classList.toggle("wideDock", !mobile2());
+    const host = board.querySelector(mobile2() && !viewer ? ".board" : ".dockBody");
     if (commands && commands.parentElement !== host) host.appendChild(commands);
-    const ratio = mobile() ? 1 : clamp(Math.min(innerWidth / 1120, innerHeight / 700), 0.68, 1);
+    const ratio = mobile2() ? 1 : clamp(Math.min(innerWidth / 1120, innerHeight / 700), 0.68, 1);
     board.style.setProperty("zoom", String(ratio));
     board.style.height = ratio < 1 ? Math.floor(innerHeight / ratio) + "px" : "";
   }
@@ -13241,7 +13343,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     stepUI = -1;
     panelKey = "";
     lane = -1;
-    el("app").innerHTML = '<main class="deck ' + (viewer ? "replay" : "") + '"><header>' + logo + '<div id="resources"></div><div id="timeControls"></div>' + (!viewer ? (practice ? btn("practice", "重新练习", "plain") : "") + (mobile() ? "" : btn("editKeys game", "按键", "plain", false, "快捷键设置")) + btn(practice ? "home" : "quit", practice ? "退出教学" : "认输", "plain") : embedded ? btn("rewind", "重播") : btn("home", "大厅")) + '</header><div class="board"><div class="viewport"><canvas id="map"></canvas><canvas id="routes"></canvas><nav id="squads"></nav><div id="guide" class="badge"></div></div><div class="readout"><canvas id="miniMap"></canvas><div id="intel"></div></div></div><section class="dock"><div class="dockTop"><div id="frontline"></div><div id="tabs"></div></div><div class="dockBody"><div id="tools"></div><aside id="commands"></aside></div></section></main>';
+    el("app").innerHTML = '<main class="deck ' + (viewer ? "replay" : "") + '"><header>' + logo + '<div id="resources"></div><div id="timeControls"></div>' + (!viewer ? (practice ? btn("practice", "重新练习", "plain") : "") + (mobile2() ? "" : btn("editKeys game", "按键", "plain", false, "快捷键设置")) + btn(practice ? "home" : "quit", practice ? "退出教学" : "认输", "plain") : embedded ? btn("rewind", "重播") : btn("home", "大厅")) + '</header><div class="board"><div class="viewport"><canvas id="map"></canvas><canvas id="routes"></canvas><nav id="squads"></nav><div id="guide" class="badge"></div></div><div class="readout"><canvas id="miniMap"></canvas><div id="intel"></div></div></div><section class="dock"><div class="dockTop"><div id="frontline"></div><div id="tabs"></div></div><div class="dockBody"><div id="tools"></div><aside id="commands"></aside></div></section></main>';
     fitBoard();
     el("app").querySelector(".dock").addEventListener("wheel", (e) => {
       const row = e.target.closest(".wideDock .cards,.wideDock .dockTop");
@@ -13379,9 +13481,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       markerTeams.push(members);
       const on = members.every((u) => bindings.selection.has(u.id));
       const icon2 = picture(race, representative(members).kind);
-      const bound = key2 && !mobile() ? keys.label("recall " + key2) : "";
+      const bound = key2 && !mobile2() ? keys.label("recall " + key2) : "";
       const content = (key2 ? "<kbd>" + key2 + (bound && bound !== key2 ? " · " + bound : "") + "</kbd>" : "") + icon2 + "<b>" + members.length + "</b>";
-      return btn(a, content, on ? "on" : "", false, mobile() ? "轻触选择编队" : "按住 Shift 点击可多选");
+      return btn(a, content, on ? "on" : "", false, mobile2() ? "轻触选择编队" : "按住 Shift 点击可多选");
     };
     let chips = "";
     for (const key2 of bindings.digits) {
@@ -13398,10 +13500,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     set("squads", chips);
     el("squads").classList.toggle("targeting", !!armed);
     inspected = inspected.filter((o) => !o.dead && (o.owner === g.me.id || g.me.visible.has(o.id)));
-    const panel = g.front ? groupPanel() : inspected.length ? inspection() : team.length ? groupPanel() : mobile() ? "<small>轻触单选 · 拖动框选</small>" : "<small>点击或框选单位 · 点气泡选择编队<br>按住 Shift 追加指令</small>";
+    const panel = g.front ? groupPanel() : inspected.length ? inspection() : team.length ? groupPanel() : mobile2() ? "<small>轻触单选 · 拖动框选</small>" : "<small>点击或框选单位 · 点气泡选择编队<br>按住 Shift 追加指令</small>";
     const shortcuts = g.front ? "" : '<div class="tools shortcuts">' + btn("all", "全选部队", "armyAll") + btn("workers", "自动补农民 " + (g.me.autoWorkers ? "开" : "关"), g.me.autoWorkers ? "on" : "", false, "交战期间临时停止，已开始的生产和手动队列继续") + btn("pull", "拉农民", "", !g.me.miners.some((u) => u.site === (base2 ?? g.me.home.site))) + btn("arm rally", "集结点", armed === "rally" ? "on" : "", false, "点击地图设置集结点，折跃门优先在附近的供能范围内折跃。") + btn("arm open", g.macro ? "另开战线" : "主动交战", armed === "open" ? "on" : "") + "</div>";
-    const battle = g.front && mobile() ? '<div class="tools">' + btn("all", "全选部队", "armyAll") + btn("local", "本线全军") + "</div>" : "";
-    const actions2 = mobile() && (armed || team.length || g.front) ? '<div class="tools touchActions">' + (armed ? btn("cancelTarget", "取消", "warn") : btn("multi", "多选", multi ? "on" : "")) + btn("append", armed.startsWith("build:") ? "连建" : "追加指令", append ? "on" : "") + "</div>" : "";
+    const battle = g.front && mobile2() ? '<div class="tools">' + btn("all", "全选部队", "armyAll") + btn("local", "本线全军") + "</div>" : "";
+    const actions2 = mobile2() && (armed || team.length || g.front) ? '<div class="tools touchActions">' + (armed ? btn("cancelTarget", "取消", "warn") : btn("multi", "多选", multi ? "on" : "")) + btn("append", armed.startsWith("build:") ? "连建" : "追加指令", append ? "on" : "") + "</div>" : "";
     const commands = el("commands");
     const mode = g.front ? "battle" : team.length ? "units" : inspected.length ? "inspect" : "idle";
     if (commands.dataset.mode !== mode) {
@@ -13449,8 +13551,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const [type, k] = armed.split(":");
     if (type === "land") return "点选降落位置 · 区域被占用时悬停等待";
     if (type === "fly") return "点选飞行目的地";
-    if (type === "order") return labels[k] + " · " + orderTips[k] + (mobile() ? " · 轻触目标" : " · 点击目标");
-    if (mobile()) return type === "build" ? g.me.spec(k).name + " · 轻触地图放置" : type === "skill" ? "轻触目标 · 射程 " + skills[k][5] : type === "ability" ? macroSkills[race].find((x) => x[0] === k)[4] : "轻触地图选择目标";
+    if (type === "order") return labels[k] + " · " + orderTips[k] + (mobile2() ? " · 轻触目标" : " · 点击目标");
+    if (mobile2()) return type === "build" ? g.me.spec(k).name + " · 轻触地图放置" : type === "skill" ? "轻触目标 · 射程 " + skills[k][5] : type === "ability" ? macroSkills[race].find((x) => x[0] === k)[4] : "轻触地图选择目标";
     if (type === "build") return g.me.spec(k).name + " · 点击放置 · Shift 连建 · 右键取消";
     if (type === "skill") return "点选目标 · 射程 " + skills[k][5] + " · 右键取消";
     if (type === "ability") return macroSkills[race].find((x) => x[0] === k)[4] + " · 右键取消";
@@ -13720,8 +13822,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     set("resources", viewer ? replayStats() : stats);
     set("timeControls", "<b>" + clock(g.time) + "</b>" + (viewer ? "<small>录像 · " + (g.end < 0 ? clock(current.steps / 10) : outcome(g.end, g.me.id)) + "</small>" : link ? link.offline ? btn("peer", "重连", "warn") : '<span class="mint">好友局 1×</span>' : g.fighting ? '<span class="hot">实时交战</span>' : btn("toggle", playing ? "⏸" : "▶", "primary", false, playing ? "暂停" : "播放") + [5, 10, 20].map((n) => btn("skip " + n, "⏩ " + n)).join("")));
     set("frontline", viewer ? '<span class="badge">' + (follow ? "原始镜头" : "自由镜头") + "</span>" : g.fighting ? g.fronts.map((f) => btn("switch " + f.id, "● " + f.name, (f.site == null ? "" : (f.site < 7 ? 0 : 1) === g.me.spawnSide ? "friendly " : "hostile ") + (f === g.front ? "on" : ""))).join("") + btn("switch macro", "切屏运营", g.macro ? "on" : "") : "");
-    set("guide", armed ? targetHint() : practice ? trainingHint() : viewer ? "" : g.front ? mobile() ? "单指框选 · 双指缩放移屏" : "滚轮缩放 · 边缘移屏 · Shift 追加指令" : g.macro ? "全局视角" : matchMedia("(pointer:coarse)").matches ? "单指框选 · 双指缩放移屏" : styles[style] + " · " + (link ? "好友对战" : playing ? "正常推进" : "暂停"));
-    set("intel", (mobile() ? "" : intel(s, false)) + intel(g.sides[1 - s.id], !(viewer && view === 2)));
+    set("guide", armed ? targetHint() : practice ? trainingHint() : viewer ? "" : g.front ? mobile2() ? "单指框选 · 双指缩放移屏" : "滚轮缩放 · 边缘移屏 · Shift 追加指令" : g.macro ? "全局视角" : matchMedia("(pointer:coarse)").matches ? "单指框选 · 双指缩放移屏" : styles[style] + " · " + (link ? "好友对战" : playing ? "正常推进" : "暂停"));
+    set("intel", (mobile2() ? "" : intel(s, false)) + intel(g.sides[1 - s.id], !(viewer && view === 2)));
     if (viewer) {
       set("commands", replayDetails());
       main.freeView = !follow;
@@ -13739,11 +13841,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (selectedWorker && !s.units.some((u) => u.id === selectedWorker && !u.dead && !u.builder && !u.cargo)) selectedWorker = null;
       main.builder = selectedWorker;
       const macroTools = categories.map((x, i) => btn("tab " + i, x, tab === i ? "on" : "")).join("") + (!practice && strategies[race + enemy2] ? btn("tab 3", "战术建议", tab === 3 ? "on" : "") : "") + macroBar() + (selectedWorker ? '<span class="buildAt">建造 · ' + placementLabel(selectedWorker, null) + "</span>" : "") + (base2 != null || selectedWorker ? btn("clear", selectedWorker ? "结束指定建造" : "取消选中", "plain") : "");
-      const combatTools = mobile() ? "" : btn("all", "全选部队", "armyAll") + btn("local", "本线全军");
+      const combatTools = mobile2() ? "" : btn("all", "全选部队", "armyAll") + btn("local", "本线全军");
       set("tabs", (g.front ? combatTools : macroTools) + (main.zoom > 1 ? btn("fitMap", g.front ? "重置视角" : "显示全图") : "") + (g.offered ? btn("accept", "接受投降", "primary") + btn("deny", "继续") : ""));
       el("app").querySelector(".deck").classList.toggle("combat", !!g.front);
       let keys2 = [buildings(race), units(race), upgrades[race]][tab];
-      let html = g.front ? mobile() ? '<div class="battleNote"><b>实时交战</b><p>自动补充暂停<br>已有队列继续</p><p>切屏运营后可手动生产</p></div>' : "" : tab === 3 ? advicePanel() : '<div class="cards layout" data-tab="' + tab + '">' + keys2.map((k) => card(k)).join("") + "</div>";
+      let html = g.front ? mobile2() ? '<div class="battleNote"><b>实时交战</b><p>自动补充暂停<br>已有队列继续</p><p>切屏运营后可手动生产</p></div>' : "" : tab === 3 ? advicePanel() : '<div class="cards layout" data-tab="' + tab + '">' + keys2.map((k) => card(k)).join("") + "</div>";
       const previous = el("tools").querySelector(".cards");
       const offset = previous?.dataset.tab === String(tab) ? previous.scrollLeft : 0;
       set("tools", html);
@@ -13846,19 +13948,19 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   ];
   function trainingHint() {
     const h = g.training.hint;
-    if (mobile()) return h.replace("按住 Shift 点击", "开启多选，轻触");
+    if (mobile2()) return h.replace("按住 Shift 点击", "开启多选，轻触");
     const select = keys.label("all");
     return select ? h.replace("点全选部队", "按 " + select + " 全选部队") : h;
   }
   function instructions() {
-    if (!mobile()) return [["设置快捷键", "默认没有快捷键。点下方“设置快捷键”，在“常用”里点“全选部队”旁的“未设置”，按 F2。再点“攻击”旁的“未设置”，按 A。返回后，练习时按 F2、A，再点地图目标即可进攻。也可以跳过设置，全程用鼠标操作。<br><br>在大厅设置或对局顶部“按键”中可以修改。建筑、单位、研究只响应当前页面，每按一次加入一个，建筑自动选址。生产列表可用滚轮左右浏览，右下操作区可上下滚动。边缘移屏速度可在大厅设置中调整。"], ...lessons];
+    if (!mobile2()) return [["设置快捷键", "默认没有快捷键。点下方“设置快捷键”，在“常用”里点“全选部队”旁的“未设置”，按 F2。再点“攻击”旁的“未设置”，按 A。返回后，练习时按 F2、A，再点地图目标即可进攻。也可以跳过设置，全程用鼠标操作。<br><br>在大厅设置或对局顶部“按键”中可以修改。建筑、单位、研究只响应当前页面，每按一次加入一个，建筑自动选址。生产列表可用滚轮左右浏览，右下操作区可上下滚动。边缘移屏速度可在大厅设置中调整。"], ...lessons];
     return lessons.map(([title, body]) => [title, title === "侦察和编队" ? "轻触选择，单指拖动框选，双指缩放和移动地图。点编队气泡选中部队，开启多选后点另一队，再点合兵。用编队编号保存或追加成员。横屏时左侧运营，右上看敌情，右下操作。左右两栏均可上下滑动。" : body.replace("按住 Shift 追加指令", "点“追加指令”后连续选目标").replace("滚轮缩放，鼠标移到边缘平移，四角斜移", "双指捏合缩放，双指拖动平移").replace("点右下角", "点操作栏的")]);
   }
   function lesson() {
     const pages = instructions();
     tutorial = Math.min(tutorial, pages.length - 1);
     const [title, body] = pages[tutorial];
-    dialog(tutorial + 1 + " / " + pages.length + "　" + title, "<p>" + body + '</p><div class="tools">' + (!mobile() && !tutorial ? btn("editKeys lesson", "设置快捷键", "primary") : "") + btn("skipTeach", "跳过教学") + (tutorial ? btn("previous", "上一步") : "") + (tutorial === pages.length - 1 ? btn("practice", "进入练习", "primary") : btn("nextLesson", "下一步", "primary")) + "</div>");
+    dialog(tutorial + 1 + " / " + pages.length + "　" + title, "<p>" + body + '</p><div class="tools">' + (!mobile2() && !tutorial ? btn("editKeys lesson", "设置快捷键", "primary") : "") + btn("skipTeach", "跳过教学") + (tutorial ? btn("previous", "上一步") : "") + (tutorial === pages.length - 1 ? btn("practice", "进入练习", "primary") : btn("nextLesson", "下一步", "primary")) + "</div>");
   }
   function invite() {
     dialog("要进入新手教程吗？", '<p>了解生产队列、编队和实时交战，再练习拦截空投。教学不影响战绩。</p><div class="tools">' + btn("skipTeach", "暂时跳过") + btn("teach", "进入新手教程", "primary") + "</div>");
@@ -13900,7 +14002,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (g) render();
   }
   function handleKey(e) {
-    if (e.isComposing || mobile()) return;
+    if (e.isComposing || mobile2()) return;
     if (modal.open) {
       if (listening < 0 || !el("keyList")) return;
       e.preventDefault();
@@ -13935,7 +14037,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (button?.getClientRects().length) act(a, e.shiftKey);
   }
   function panSettings() {
-    if (mobile()) return "";
+    if (mobile2()) return "";
     return '<label class="line" for="panSpeed"><b>边缘移屏速度</b><input id="panSpeed" type="range" min="0.5" max="4" step="0.25" value="' + panRate + '"><output id="panValue">' + panRate + " 倍</output></label><p>默认 2 倍。放慢鼠标或停在地图边缘即可移屏，快速移向操作栏会略过边缘。</p>";
   }
   document.addEventListener("input", (e) => {
@@ -13950,12 +14052,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
   });
   function settings2() {
-    dialog("游戏设置", (mobile() ? "" : '<div class="line"><b>键盘操作</b>' + btn("editKeys settings", "快捷键设置", "primary") + "</div>") + panSettings() + '<div class="line"><b>AI 智能施法辅助</b>' + btn("assist", profile.assist ? "已开启" : "已关闭", profile.assist ? "on" : "") + '</div><p>交战时自动判断受伤闪现、冲锋、兴奋剂、隐形、棱镜校准、输血和范围技能。需要相应科技、视野、能量和冷却就绪。</p><p>手动指令优先，排队期间不会接管。运营技能仍由你施放。新对局生效，教学关闭辅助。</p><div class="line">游戏音效' + soundBtn() + "</div>");
+    dialog("游戏设置", (mobile2() ? "" : '<div class="line"><b>键盘操作</b>' + btn("editKeys settings", "快捷键设置", "primary") + "</div>") + panSettings() + '<div class="line"><b>AI 智能施法辅助</b>' + btn("assist", profile.assist ? "已开启" : "已关闭", profile.assist ? "on" : "") + '</div><p>交战时自动判断受伤闪现、冲锋、兴奋剂、隐形、棱镜校准、输血和范围技能。需要相应科技、视野、能量和冷却就绪。</p><p>手动指令优先，排队期间不会接管。运营技能仍由你施放。新对局生效，教学关闭辅助。</p><div class="line">游戏音效' + soundBtn() + "</div>");
   }
   function act(code, shift = false) {
     const [a, k, z] = code.split(" "), n = +k;
     if (a === "editKeys") {
-      if (!mobile()) editKeys(k);
+      if (!mobile2()) editKeys(k);
       return;
     }
     if (a === "listen" || a === "keyStop") {

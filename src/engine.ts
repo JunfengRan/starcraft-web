@@ -2,7 +2,7 @@ import {support,opportunity,areaCast,biological} from './front'
 import {recon,skirmish} from './recon'
 import {production} from './production'
 import {splash} from './splash'
-import {regroup,disengage,microStep} from './maneuver'
+import {regroup,disengage,microStep,waveReady,march} from './maneuver'
 import {patrol,clearEdge} from './control'
 import {watchRoutes} from './zerg'
 import {rooted,grow,covered,spreadRadius} from './creep'
@@ -295,7 +295,7 @@ export class Game {
     }
   }
   scout(s:Side,site:number,kind='worker',from=s.home.site){
-    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind&&(!this.ops||!u.guard&&!u.mode&&!u.withdraw&&!u.patrol&&(!this.strategic||kind==='changeling'||s.bases.some(b=>dist(u,b)<25))))
+    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind&&(!this.ops||!u.guard&&!u.mode&&!u.withdraw&&!u.patrol&&(!this.formation||!u.column&&!u.raidUntil)&&(!this.strategic||kind==='changeling'||s.bases.some(b=>dist(u,b)<25))))
     if(!u)return false
     if(this.strategic){u.sortie=this.time;this.record('recon',s.id,kind,site)}
     s.detach([u]);u.group=++s.group;u.scout=true;u.ret=false
@@ -542,7 +542,7 @@ export class Game {
       return
     }
     let time = Math.max(94, plan.mark + [0, -8, 24, 40][plan.style] - (a.response === '抢攻' ? 25 : 0))
-    if(this.ops&&army.length>=4&&this.lastWave>0&&t-this.lastWave<25){
+    if(this.ops&&!this.formation&&army.length>=4&&this.lastWave>0&&t-this.lastWave<25){
       const d=a.direction
       const point={x:d>0?58:122,y:d>0?72:44}
       if(!this.blocked(point.x,point.y)){
@@ -567,6 +567,7 @@ export class Game {
       (!opening&&ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
     )
       return
+    if(this.formation)ready=waveReady(this,army,ready,opening)
     if (!ready.length) return
     this.record('wave',a.id,this.wave+1,a.response);this.wave++
     this.lastWave = t
@@ -582,7 +583,7 @@ export class Game {
     }
     const count = slots(a.mmr)
     // A late-game search party walks the enemy mining sites in order under fog.
-    if (!targets.length && ready.length > 26 && t > 510) {
+    if (!this.formation&&!targets.length && ready.length > 26 && t > 510) {
       for (let j = 0; j < 7; j++)
         this.assign(
           ready.filter((_, i) => i % 7 === j),
@@ -592,15 +593,16 @@ export class Game {
       return
     }
     let lift = ready.find((u) => u.kind === 'lift'&&(!this.strategic||army.filter(v=>v.kind==='lift').length>=2))
-    if (count >= 2 && lift && ready.length >= 8) {
-      const cargo = ready.filter((u) => !u.air && (!this.strategic||['rifle','armor','mine'].includes(u.kind)&&!u.mode)&&near(u, lift, 40)).slice(0, 4)
-      if (cargo.length) {
+    if (count >= 2 && lift && ready.length >= (this.formation?14:8)) {
+      const cargo = ready.filter((u) => !u.air && (!this.strategic||['rifle','armor','mine'].includes(u.kind)&&!u.mode)&&near(u, lift, this.formation?7:40)).slice(0, 4)
+      if (cargo.length>=(this.formation?3:1)) {
         cargo.forEach((u) => (u.cargo = lift.id))
         lift.carry = cargo
         this.assign([lift], 'drop', this.targetSite(0))
         ready = ready.filter((u) => !u.cargo && u !== lift)
       }
     }
+    if(this.formation)return march(this,a,army,ready,goal,bases,count)
     if (count > 1 && ready.length >= 7 && (!lift || count > 2 || !lift.carry)) {
       const group = ready.splice(0, Math.floor(ready.length * 0.34))
       this.assign(group, 'raid', bases.find((x) => x.site !== goal.site) || this.targetSite(1), 2)
