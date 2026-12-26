@@ -83,7 +83,7 @@ export class Side {
    }
    return labels.join(' · ')
  }
- saving:any=null;reaperOpened=false
+ lastScan=-100; saving:any=null;reaperOpened=false
  autoWorkers=true
  gasPaused=false
  hellionUntil=0;antiArmorUntil=0;defendUntil=0;defendAir=false;scoutReview=0;scoutIndex=0;lastKite=-100
@@ -606,6 +606,15 @@ export class Side {
      }
      if(this.game.ops)return acted
    }else if(this.race==='T'){
+     if(this.game.strategic){
+       const reserve=this.counter?.needs||this.game.view(this).some(o=>o.kind==='tank')
+       let used=false
+       const mines=this.bases.filter(b=>b.stock>0).sort((a,b)=>b.stock-a.stock)
+       for(const b of this.bases)if(mines.length&&b.stage==='orbital'&&b.energy>=(reserve&&!used?100:50)){
+         if(!macroCast(this,'mule',mines[0],[b.id]))used=true
+       }
+       return used
+     }
      const orbital=this.bases.find(b=>b.stage==='orbital'&&b.energy>=(this.counter?.needs?100:50))
      const mine=this.bases.find(b=>b.stock>0)
      if(orbital&&mine)return !macroCast(this,'mule',mine,[orbital.id])

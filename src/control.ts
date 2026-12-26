@@ -1,3 +1,4 @@
+import {scan} from './recon'
 import {rooted} from './creep'
 import {bridges,elevation} from './terrain'
 import {D,dist} from './rules'
@@ -52,7 +53,7 @@ export function patrol(g,s,army){
      for(const [dx,dy] of [[10,0],[8,-7],[8,7],[3,0],[0,0]]){
        const p={x:anchor.x+d*dx,y:anchor.y+d*dy}
        if(p.x<1||p.x>179||p.y<1||p.y>115||elevation(p.x,p.y,g.terrainId)>elevation(anchor.x,anchor.y,g.terrainId)||!rooted(enemy,p))continue
-       if(!macroCast(s,'scan',p))tumor=g.view(s).find(o=>o.kind==='tumor'&&dist(o,anchor)<20)
+       if(g.strategic?scan(s,p,'creep'):!macroCast(s,'scan',p))tumor=g.view(s).find(o=>o.kind==='tumor'&&dist(o,anchor)<20)
        break
      }
    }

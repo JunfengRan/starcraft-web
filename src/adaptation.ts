@@ -1,3 +1,4 @@
+import {scan} from './recon'
 import {matchups} from './control'
 import {book,holdout} from '../data/openings.json'
 import {dist,D,roster,clamp} from './rules'
@@ -51,7 +52,7 @@ export function assess(g,s){
  s.counter={needs,air,heavy:!!heavy,anticipate,prior,at:t,x:target.x,y:target.y,response:evidence?.[2]||[]}
  if(needs!==before?.needs||air!==before?.air)g.record('counter',s.id,needs,air,prior)
  if(needs){
-   if(s.race==='T'&&uncertain&&!g.zones.some(z=>z.type==='scan'&&z.owner===s.id&&dist(z,target)<10))macroCast(s,'scan',target)
+   if(s.race==='T'&&uncertain&&!g.zones.some(z=>z.type==='scan'&&z.owner===s.id&&dist(z,target)<10))g.strategic?scan(s,target,'detect'):macroCast(s,'scan',target)
    const detector=s.army.find(o=>['observer','overseer','raven'].includes(o.kind))
    if(detector&&dist(detector,target)>7)g.assign([detector],'move',target)
  }

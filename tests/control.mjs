@@ -86,3 +86,19 @@ for(const enemy of 'TZP'){
  // Drones may be spent on buildings by the surplus pass.
  assert(s.workers+s.active('worker').length<=80)
 }
+{
+ const g=new Game({race:'P',enemy:'T',map:0,mmr:6400,n:1,seed:212,style:1,bot:6411})
+ const s=g.ai,scout=s.spawn('reaper')
+ g.step=1050;g.strategy()
+ assert(scout.scout)
+ const farm=g.me.miners[0],base=g.me.home
+ Object.assign(scout,{x:20,y:93})
+ Object.assign(farm,{x:17,y:92})
+ g.look();g.act(s,[base,farm],[])
+ assert(farm.hp+farm.shield<farm.max+farm.maxShield)
+ assert.equal(base.hp,base.max)
+ assert(g.zones.some(z=>z.type==='grenade'))
+ const tank=Object.assign(g.me.spawn('heavy'),{x:18,y:93})
+ g.step++;g.act(s,[tank,farm],[])
+ assert(scout.ret&&scout.dest===s.home)
+}

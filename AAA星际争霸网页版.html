@@ -2554,6 +2554,62 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
   };
 
+  // src/recon.ts
+  function scan(s, p, reason) {
+    const g2 = s.game;
+    if (s.race !== "T" || s.lastScan + 18 > s.now || g2.zones.some((z) => z.type === "scan" && z.owner === s.id && dist(p, z) < z.r)) return false;
+    if (reason === "detect" && s.unexplained?.spent) return false;
+    if (reason !== "detect" && s.counter?.needs) return false;
+    if (macroCast(s, "scan", p)) return false;
+    s.lastScan = s.now;
+    if (reason === "detect" && s.unexplained) s.unexplained.spent = true;
+    g2.record("scanPurpose", s.id, reason, p.x, p.y);
+    return true;
+  }
+  function recon(g2, s) {
+    const t = s.now, side = (1 - s.spawnSide) * 7;
+    const early = s.race === "T" && s.army.find((u) => u.kind === "reaper" && !u.sortie && !u.guard);
+    if (!early && g2.nextScout > t) return;
+    const first = s.scoutIndex === 0;
+    const idx = first || early ? 0 : [1, 3, 2, 0, 1, 4][(s.scoutIndex - 1) % 6];
+    let sent = false;
+    if (first && s.race !== "T" && t < 100) sent = g2.scout(s, side);
+    else {
+      const eye = s.army.find((u) => u.kind === "overseer" && u.energy >= 50 && !u.guard);
+      if (eye && !s.counter?.needs && cast(g2, s, [eye], "decoy", eye)) sent = g2.scout(s, side + idx, "changeling");
+      if (!sent && s.units.filter((u) => u.scout).length < 2) {
+        const types = { T: ["reaper", "buggy", "rifle"], P: ["adept", "ray", "blade", "observer"], Z: ["mite", "shell"] }[s.race];
+        for (const k of types) if (g2.scout(s, side + idx, k)) {
+          sent = true;
+          break;
+        }
+      }
+      if (!sent && t >= 210 && s.lastScan + 70 < t && !g2.known(s).some((o) => t - o.at < 50 && o.building))
+        sent = scan(s, g2.sites[side], "scout");
+    }
+    if (sent) s.scoutIndex++;
+    g2.nextScout = t + (sent ? Math.round(41 - Math.min(6500, s.mmr) / 300) : 5);
+  }
+  function skirmish(g2, s, u, foes) {
+    if (u.ret || !D[u.kind].atk || u.kind === "worker") return false;
+    const near2 = foes.filter((v) => !v.dead && dist(u, v) < 11);
+    const defenders = near2.filter((v) => v.building ? ["gun", "turret", "spore"].includes(v.kind) || v.stage === "planet" : !v.mining && D[v.kind].atk);
+    const target = near2.filter((v) => !v.building && (!v.air || D[u.kind].aa)).sort((a, b) => Number(!!b.mining) - Number(!!a.mining) || a.hp - b.hp || dist(a, u) - dist(b, u))[0];
+    const danger = defenders.some((v) => v.building && !["turret", "spore"].includes(v.kind) || !v.building && !D[v.kind].onlyAir && (v.air || v.hp + v.shield > u.hp + u.shield || defenders.length > 1));
+    if (u.hp < u.max * 0.43 || danger || g2.time > u.sortie + 48) {
+      if (u.kind === "reaper" && defenders.length) cast(g2, s, [u], "grenade", defenders[0]);
+      u.ret = true;
+      u.dest = s.home;
+      u.nav = null;
+      g2.record("evade", s.id, u.kind);
+      return false;
+    }
+    if (!target) return false;
+    if (u.kind === "reaper") cast(g2, s, [u], "grenade", target);
+    u.target = target.id;
+    return true;
+  }
+
   // src/terrain.ts
   var maps = ["暮光高地", "双翼荒原", "碎星峡谷"];
   var positions = [
@@ -2965,7 +3021,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         for (const [dx, dy] of [[10, 0], [8, -7], [8, 7], [3, 0], [0, 0]]) {
           const p = { x: anchor.x + d * dx, y: anchor.y + d * dy };
           if (p.x < 1 || p.x > 179 || p.y < 1 || p.y > 115 || elevation(p.x, p.y, g2.terrainId) > elevation(anchor.x, anchor.y, g2.terrainId) || !rooted(enemy3, p)) continue;
-          if (!macroCast(s, "scan", p)) tumor = g2.view(s).find((o) => o.kind === "tumor" && dist(o, anchor) < 20);
+          if (g2.strategic ? scan(s, p, "creep") : !macroCast(s, "scan", p)) tumor = g2.view(s).find((o) => o.kind === "tumor" && dist(o, anchor) < 20);
           break;
         }
       }
@@ -3390,7 +3446,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     s.counter = { needs, air, heavy: !!heavy, anticipate, prior, at: t, x: target.x, y: target.y, response: evidence?.[2] || [] };
     if (needs !== before?.needs || air !== before?.air) g2.record("counter", s.id, needs, air, prior);
     if (needs) {
-      if (s.race === "T" && uncertain && !g2.zones.some((z) => z.type === "scan" && z.owner === s.id && dist(z, target) < 10)) macroCast(s, "scan", target);
+      if (s.race === "T" && uncertain && !g2.zones.some((z) => z.type === "scan" && z.owner === s.id && dist(z, target) < 10)) g2.strategic ? scan(s, target, "detect") : macroCast(s, "scan", target);
       const detector = s.army.find((o) => ["observer", "overseer", "raven"].includes(o.kind));
       if (detector && dist(detector, target) > 7) g2.assign([detector], "move", target);
     }
@@ -8811,6 +8867,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       __publicField(this, "counter", null);
       __publicField(this, "unexplained", null);
       __publicField(this, "radar", []);
+      __publicField(this, "lastScan", -100);
       __publicField(this, "saving", null);
       __publicField(this, "reaperOpened", false);
       __publicField(this, "autoWorkers", true);
@@ -9624,6 +9681,15 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           }
           if (this.game.ops) return acted;
         } else if (this.race === "T") {
+          if (this.game.strategic) {
+            const reserve = this.counter?.needs || this.game.view(this).some((o) => o.kind === "tank");
+            let used = false;
+            const mines = this.bases.filter((b) => b.stock > 0).sort((a, b) => b.stock - a.stock);
+            for (const b of this.bases) if (mines.length && b.stage === "orbital" && b.energy >= (reserve && !used ? 100 : 50)) {
+              if (!macroCast(this, "mule", mines[0], [b.id])) used = true;
+            }
+            return used;
+          }
           const orbital = this.bases.find((b) => b.stage === "orbital" && b.energy >= (this.counter?.needs ? 100 : 50));
           const mine = this.bases.find((b) => b.stock > 0);
           if (orbital && mine) return !macroCast(this, "mule", mine, [orbital.id]);
@@ -10153,8 +10219,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
     scout(s, site, kind = "worker", from = s.home.site) {
-      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind && (!this.ops || !u2.guard && !u2.mode && !u2.withdraw && !u2.patrol));
+      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind && (!this.ops || !u2.guard && !u2.mode && !u2.withdraw && !u2.patrol && (!this.strategic || kind === "changeling" || s.bases.some((b) => dist(u2, b) < 25))));
       if (!u) return false;
+      if (this.strategic) {
+        u.sortie = this.time;
+        this.record("recon", s.id, kind, site);
+      }
       s.detach([u]);
       u.group = ++s.group;
       u.scout = true;
@@ -10389,7 +10459,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
     strategy() {
       let a = this.ai, t = this.time, r = a.rand, plan = a.route, army = a.army.filter((x) => x.order !== "drop" && x.kind !== "cap" && !(this.ops ? ["queen", "transportCap"].includes(x.kind) : this.modern && this.me.race === "P" && x.kind === "queen"));
-      let seen = this.known(a), contacts = this.view(a).filter((o) => !o.building && !o.scout);
+      let seen = this.known(a), contacts = this.view(a).filter((o) => !o.building && (!o.scout || this.strategic && o.kind !== "worker"));
       let danger = contacts.find((o) => a.buildings.some((b) => near(o, b, 21)));
       if (!this.legacy && t >= a.scoutReview) {
         a.scoutReview = t + Math.max(1, Math.round(1 + (6e3 - a.mmr) / 550));
@@ -10407,7 +10477,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           }
         }
       }
-      if (t >= this.nextScout) {
+      if (this.strategic) {
+        recon(this, a);
+        army = army.filter((u) => !u.scout);
+      } else if (t >= this.nextScout) {
         if (this.ops && a.scoutIndex > 0) {
           const site = this.me.spawnSide * 7 + [1, 3, 2, 1][(a.scoutIndex++ - 1) % 4];
           for (const k of { Z: ["mite"], T: ["reaper", "rifle", "buggy"], P: ["adept", "ray", "blade"] }[a.race])
@@ -10658,7 +10731,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           if (v && u.damageAt < u.sniping.start) this.damage(v, 130 + (["templar", "sentry", "ghost", "infestor"].includes(v.kind) ? 40 : 0), u);
           u.sniping = null;
         }
-        if (u.scout || u.order === "mine") {
+        const hunting = this.strategic && u.scout && s.bot && skirmish(this, s, u, foes);
+        if (u.scout && !hunting || u.order === "mine") {
           if (!u.dest) {
             u.scout = false;
             u.order = "hold";
@@ -10720,7 +10794,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         if (d.atk && !obstacle)
           for (let v of foes) {
-            if (v.dead || v.air && !d.aa || !v.air && d.onlyAir && v.kind !== "spire" || Math.abs(u.x - v.x) > 14 || Math.abs(u.y - v.y) > 14)
+            if (v.dead || hunting && v.building || v.air && !d.aa || !v.air && d.onlyAir && v.kind !== "spire" || Math.abs(u.x - v.x) > 14 || Math.abs(u.y - v.y) > 14)
               continue;
             let gap2 = dist(u, v) - v.r - u.r;
             if (gap2 > reach + (u.building ? 0 : 5.5)) continue;
@@ -10729,6 +10803,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             let priority = gap2 + (v.building ? 3 : 0) + (gap2 > reach ? 8 : 0) - (u.target === v.id ? 20 : 0) - (u.order === "raid" && v.kind === "worker" ? 8 : 0);
             if (!this.oldCombat) {
               priority = gap2 + (v.building ? 18 : 0) + (gap2 > reach ? 32 : 0);
+              if (this.strategic && v.building) {
+                const armed2 = v.done && (v.kind === "gun" || v.stage === "planet" || u.air && ["spore", "turret"].includes(v.kind));
+                priority += armed2 ? -18 : 42;
+              }
               if (u.aggro === v.id) priority -= 0.35;
               if (u.attacker === v.id && u.retaliateUntil > t) priority -= 2;
               if (u.order === "raid" && v.kind === "worker") priority -= manual ? 100 : 12;
@@ -10905,7 +10983,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       let a = this.ai, r = a.rand;
       if (this.step < this.nextAI) return;
       this.nextAI = this.step + 15 + Math.floor(clamp(6e3 - a.mmr, 0, 6e3) / 220);
-      const foes = this.view(a).filter((o) => !o.scout);
+      const foes = this.view(a).filter((o) => !o.scout || this.strategic && o.kind !== "worker");
       for (const u of a.army) {
         if (!u.mode || !["tank", "mine", "lurker"].includes(u.kind)) continue;
         if (!foes.some((v) => near(v, u, 15)) && u.dest) {
@@ -10941,7 +11019,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
             if (u.kind === "banshee") cast(this, a, [u], "cloak", u);
             if (u.kind === "oracle") cast(this, a, [u], "trap", u);
             u.order = D[u.kind].range > 4 && local.length ? "kite" : u.order === "raid" ? "raid" : "push";
-            u.target = enemy3.id;
+            if (!this.strategic || !enemy3.building || ["gun", "spore", "turret", "tumor"].includes(enemy3.kind)) u.target = enemy3.id;
           }
         }
       }

@@ -1,3 +1,4 @@
+import {recon,skirmish} from './recon'
 import {production} from './production'
 import {splash} from './splash'
 import {regroup,disengage,microStep} from './maneuver'
@@ -272,8 +273,9 @@ export class Game {
     }
   }
   scout(s:Side,site:number,kind='worker',from=s.home.site){
-    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind&&(!this.ops||!u.guard&&!u.mode&&!u.withdraw&&!u.patrol))
+    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind&&(!this.ops||!u.guard&&!u.mode&&!u.withdraw&&!u.patrol&&(!this.strategic||kind==='changeling'||s.bases.some(b=>dist(u,b)<25))))
     if(!u)return false
+    if(this.strategic){u.sortie=this.time;this.record('recon',s.id,kind,site)}
     s.detach([u]);u.group=++s.group;u.scout=true;u.ret=false
     this.assign([u],'scout',this.sites[site]);this.note(s.id,s.spec(kind).name+'侦察 · '+this.sites[site].name);return true
   }
@@ -451,7 +453,7 @@ export class Game {
       army = a.army.filter((x) => x.order !== 'drop'&&x.kind!=='cap'&&
         !(this.ops?['queen','transportCap'].includes(x.kind):this.modern&&this.me.race==='P'&&x.kind==='queen'))
     let seen = this.known(a),
-      contacts = this.view(a).filter((o) => !o.building && !o.scout)
+      contacts = this.view(a).filter((o) => !o.building && (!o.scout||this.strategic&&o.kind!=='worker'))
     let danger = contacts.find((o) => a.buildings.some((b) => near(o, b, 21)))
     if(!this.legacy&&t>=a.scoutReview){
       a.scoutReview=t+Math.max(1,Math.round(1+(6000-a.mmr)/550))
@@ -478,7 +480,10 @@ export class Game {
         }
       }
     }
-    if (t >= this.nextScout) {
+    if(this.strategic){
+      recon(this,a)
+      army=army.filter(u=>!u.scout)
+    }else if (t >= this.nextScout) {
       if(this.ops&&a.scoutIndex>0){
         const site=this.me.spawnSide*7+[1,3,2,1][(a.scoutIndex++-1)%4]
         for(const k of {Z:['mite'],T:['reaper','rifle','buggy'],P:['adept','ray','blade']}[a.race])
@@ -706,7 +711,8 @@ export class Game {
         if(v&&u.damageAt<u.sniping.start)this.damage(v,130+(['templar','sentry','ghost','infestor'].includes(v.kind)?40:0),u)
         u.sniping=null
       }
-      if(u.scout||u.order==='mine'){
+      const hunting=this.strategic&&u.scout&&s.bot&&skirmish(this,s,u,foes)
+      if(u.scout&&!hunting||u.order==='mine'){
         if(!u.dest){u.scout=false;u.order='hold';continue}
         if(this.path(u,u.dest,spd)){
           if(u.scout&&!u.ret){u.ret=true;u.dest=s.home}
@@ -751,7 +757,7 @@ export class Game {
       if (d.atk&&!obstacle)
         for (let v of foes) {
           if (
-            v.dead ||
+            v.dead ||hunting&&v.building||
             (v.air && !d.aa)||(!v.air&&d.onlyAir&&v.kind!=='spire') ||
             Math.abs(u.x - v.x) > 14 ||
             Math.abs(u.y - v.y) > 14
@@ -773,6 +779,10 @@ export class Game {
             // only against attackers in the normal visible, attackable candidate set.
             // Engage in-range enemies before pursuing another target past them.
             priority=gap+(v.building?18:0)+(gap>reach?32:0)
+            if(this.strategic&&v.building){
+              const armed=v.done&&(v.kind==='gun'||v.stage==='planet'||u.air&&['spore','turret'].includes(v.kind))
+              priority+=armed?-18:42
+            }
             if(u.aggro===v.id)priority-=.35
             if(u.attacker===v.id&&u.retaliateUntil>t)priority-=2
             if(u.order==='raid'&&v.kind==='worker')priority-=manual?100:12
@@ -939,7 +949,7 @@ export class Game {
       r = a.rand
     if (this.step < this.nextAI) return
     this.nextAI = this.step + 15 + Math.floor(clamp(6000 - a.mmr, 0, 6000) / 220)
-    const foes = this.view(a).filter((o) => !o.scout)
+    const foes = this.view(a).filter((o) => !o.scout||this.strategic&&o.kind!=='worker')
     for(const u of a.army){
       if(!u.mode||!['tank','mine','lurker'].includes(u.kind))continue
       if(!foes.some(v=>near(v,u,15))&&u.dest){
@@ -979,7 +989,7 @@ export class Game {
           if(u.kind==='banshee')cast(this,a,[u],'cloak',u)
           if (u.kind==='oracle')cast(this,a,[u],'trap',u)
           u.order = D[u.kind].range > 4 && local.length ? 'kite' : u.order === 'raid' ? 'raid' : 'push'
-          u.target = enemy.id
+          if(!this.strategic||!enemy.building||['gun','spore','turret','tumor'].includes(enemy.kind))u.target = enemy.id
         }
       }
     }
