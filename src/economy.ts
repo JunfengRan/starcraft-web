@@ -359,6 +359,9 @@ export class Side {
  }
  reason(k){return this.check(k).wait||''}
  order(k,n=1,manual=true,late=false,q:any={}){
+ // All AI spending paths share the same population budget, including
+ // surplus spending on a sixth or seventh base. Count pending production.
+ if(this.game.ops&&this.bot&&!manual&&k==='worker'&&this.workers+this.active(k).length>=80)return false
  if(!manual&&this.counter?.needs){
    const detector={P:'observer',T:'raven',Z:'overseer'}[this.race]
    if(k!==detector&&!this.units.some(u=>u.kind===detector)&&!this.active(detector).length){

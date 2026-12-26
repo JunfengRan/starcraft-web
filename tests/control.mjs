@@ -72,3 +72,17 @@ for(const race of ['T','P']){
  assert(g.ai.count('tumor')>5)
 }
 console.log('Saturation, creep and third-base transition against Terran and Protoss passed')
+for(const enemy of 'TZP'){
+ const g=new Game({race:'P',enemy,map:2,n:1,style:2,mmr:6200,bot:6200,seed:182})
+ const s=g.ai
+ for(let i=1;i<=5;i++)s.newBuilding('base',7+i,true)
+ while(s.workers<79)s.spawn('worker')
+ while(s.cap<95)enemy==='Z'?s.spawn('cap'):s.newBuilding('cap',7,true)
+ s.m=5000
+ assert(s.order('worker',1,false))
+ assert(!s.order('worker',1,false))
+ assert.equal(s.workers+s.active('worker').length,80)
+ s.investSurplus()
+ // Drones may be spent on buildings by the surplus pass.
+ assert(s.workers+s.active('worker').length<=80)
+}

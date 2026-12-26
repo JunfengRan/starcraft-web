@@ -9140,6 +9140,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       return this.check(k).wait || "";
     }
     order(k, n = 1, manual = true, late = false, q = {}) {
+      if (this.game.ops && this.bot && !manual && k === "worker" && this.workers + this.active(k).length >= 80) return false;
       if (!manual && this.counter?.needs) {
         const detector = { P: "observer", T: "raven", Z: "overseer" }[this.race];
         if (k !== detector && !this.units.some((u) => u.kind === detector) && !this.active(detector).length) {
