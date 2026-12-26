@@ -26,3 +26,24 @@ for(const t of s.buildings.filter(b=>b.kind==='tumor'))g.damage(t,200,g.ai.home)
 for(let i=0;i<130;i++)g.tick()
 assert.equal(s.count('tumor'),0)
 console.log('Independent inject, creep propagation, removal and movement passed')
+{
+ const g=new Game({race:'Z',enemy:'P',mmr:6200,n:1,seed:40,style:0,map:1})
+ const s=g.me
+ s.m=s.g=1000;s.home.stage='lair'
+ const first=s.total.find(u=>u.kind==='cap'),second=s.spawn('cap')
+ assert(first.air&&first.hp>0)
+ assert(g.command('buy',{k:'overseer',ids:[second.id]}))
+ assert(g.command('buy',{k:'transportCap',ids:[]}))
+ const cap=s.cap
+ s.service()
+ assert.equal(s.active('transportCap').length,1)
+ assert.equal(s.cap,cap)
+ for(let i=0;i<122;i++){g.step++;s.tick()}
+ const ship=s.army.find(u=>u.kind==='transportCap')
+ assert(s.army.some(u=>u.kind==='overseer'))
+ const q=Object.assign(s.spawn('queen'),{x:ship.x,y:ship.y})
+ assert(g.command('skill',{k:'load',members:[ship.id]}))
+ assert.equal(q.cargo,ship.id)
+ assert(g.command('skill',{k:'unload',members:[ship.id]}))
+ assert.equal(q.cargo,0);assert.equal(s.cap,cap)
+}

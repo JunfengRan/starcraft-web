@@ -472,7 +472,7 @@ const available=()=>g.me.units.filter(u=>!u.dead&&!u.cargo&&!u.mining&&!u.builde
 const selectable=()=>g.me.units.filter(u=>!u.dead&&!u.cargo)
 const chosen=()=>selectable().filter(u=>bindings.selection.has(u.id))
 const selectedTeam=chosen
-const commandTeam=()=>g.front&&!chosen().length?available():chosen()
+const commandTeam=()=>g.front&&!chosen().length?available().filter(u=>!['cap','queen','transportCap'].includes(u.kind)):chosen()
 let appendTarget=false
 let inspected=[]
 function selectMap(list,shift=false){
@@ -534,7 +534,7 @@ function commandKey(key,ctrl=false,shift=false){
 let markerTeams=[]
 function paintSquads(){
  markerTeams=[]
- const all=available()
+ const all=available().filter(u=>!['cap','transportCap'].includes(u.kind))
  bindings.sync(g.me.units,all)
  const team=chosen()
  if(commanding&&!team.length)closeCommands()
@@ -769,7 +769,7 @@ function groupPanel(){
  }).join('')
  if(!g.front)for(const k of Object.keys(morph)){
    const sources=team.filter(u=>morph[k].split(' ').includes(u.kind))
-   if(sources.length)acts+=btn('morph '+k,'变形 '+picture(race,k),'',!!s.lock(k)||sources.length<(k==='archon'?2:1),'选择对应的变形单位')
+   if(sources.length)acts+=btn('morph '+k,'变形 '+picture(race,k)+s.spec(k).name,'',!!s.lock(k)||sources.length<(k==='archon'?2:1),'选择对应的变形单位')
  }
  const orders=Object.keys(labels).map(k=>{
    const icon=k==='stop'?'<i class="art haltIcon" aria-hidden="true"></i>':picture('U',k)
@@ -1165,7 +1165,7 @@ function act(code,shift=false){
  if(a==='take'){send('pull',{site:base??g.me.home.site,n:n||+(el('amount') as HTMLInputElement).value});modal.close()}
  if(a==='dismiss')choose([])
  if(a==='all'||a==='local'){
-    const team=(a==='all'?available():g.local).filter(u=>u.kind!=='worker'&&u.kind!=='cap')
+    const team=(a==='all'?available():g.local).filter(u=>!['worker','cap','queen','transportCap'].includes(u.kind))
     if(team.length)choose(team)
     else toast('当前没有可选的战斗部队')
  }

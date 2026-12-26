@@ -97,7 +97,7 @@ export function waypoint(a, b, lane = -1) {
 export const D: Record<string,any>={}
 export const roster = {
  P:'blade ray adept heavy spire oracle wing prism sentry templar dark archon observer nova void tempest carrier mothership'.split(' '),
- Z:'mite queen shell needle bat bomb cap overseer ravager lurker ultra corrupt brood viper infestor host'.split(' '),
+ Z:'mite queen shell needle bat bomb cap overseer ravager lurker ultra corrupt brood viper infestor host transportCap'.split(' '),
  T:'rifle armor buggy tank lift jet racer reaper ghost mine thor liberator raven banshee cruiser hellbat'.split(' ')
 }
 export const tech={P:['core','vc','vr','vs','forge','bay','beacon','archive','shrine','battery'],Z:['nest','burst','den','sky','evo','lair','pit','hive','cave','lurkerDen','greater','spore','nydus','worm'],T:['fac','port','twin','lab','flab','ftwin','slab','stwin','eng','armory','academy','fusion','orbital','planet','turret','sensor']}
@@ -198,6 +198,7 @@ unit('needle','刺蛇','base','den',100,50,24,2,90,0,0,12,5,3.15,.59,'A')
 unit('bat','异龙','base','sky',100,100,24,2,120,0,0,9,3,5.6,1.09,'FA',1.8)
 unit('bomb','爆虫','base','burst',25,25,14,.5,30,0,0,16,.25,3.5,1,'',2.2,1,0,19)
 unit('ravager','破坏者','base','nest',25,75,9,3,120,0,1,16,6,3.85,1.14)
+unit('transportCap','运输王虫','base','lair',25,25,12,0,200,0,0,0,0,1.1,1,'FH')
 unit('overseer','眼虫','base','lair',50,50,12,0,200,0,1,0,0,2.62,1,'FH')
 unit('lurker','潜伏者','base','lurkerDen',50,100,18,3,200,0,1,20,8,4.13,1.43,'H',1.75,1,10)
 unit('ultra','雷兽','base','cave',275,200,39,6,500,0,2,35,1,4.13,.61,'H',1.5)
@@ -227,7 +228,7 @@ unit('hellbat','恶蝠','fac','armory',100,0,21,2,135,0,0,18,2,3.15,1.43,'',1.8)
 unit('turretBot','自动炮台','port','',0,0,0,0,150,0,1,18,6,0,.57,'A')
 unit('changeling','拟态雏虫','base','',0,0,0,0,5,0,0,0,0,3.15,1)
 unit('broodling','巢虫','base','',0,0,0,0,30,0,0,4,.2,5.37,.46)
-export const morph={bomb:'mite',ravager:'shell',lurker:'needle',overseer:'cap',brood:'corrupt',archon:'templar dark'}
+export const morph={bomb:'mite',ravager:'shell',lurker:'needle',overseer:'cap',transportCap:'cap',brood:'corrupt',archon:'templar dark'}
 export const warp={blade:20,adept:20,ray:23,sentry:23,templar:32,dark:32}
 export const abilities={P:'时空提速',Z:'孵化幼虫',T:'呼叫矿骡'}
 export const arms={P:'forge',Z:'evo',T:'eng'}

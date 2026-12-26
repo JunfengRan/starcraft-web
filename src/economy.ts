@@ -110,13 +110,13 @@ export class Side {
  get total(){return this.units.filter(u=>!u.dead&&u.kind!=='worker')}
  get up(){return this.levels.up||0}
  get pop(){return sum(this.units,u=>u.dead?0:cost(this.race,u.kind).supply)+sum(this.jobs,j=>j.pop)}
- get cap(){return Math.min(200,(this.bases.length+this.buildings.filter(b=>b.air&&!b.dead&&b.kind==='base').length)*(this.race==='Z'?6:15)+(this.race==='Z'?this.units.filter(u=>!u.dead&&['cap','overseer'].includes(u.kind)).length+this.jobs.filter(j=>j.k==='overseer').length:this.count('cap',true))*8+sum(this.buildings,b=>b.dead?0:b.extraSupply||0))}
+ get cap(){return Math.min(200,(this.bases.length+this.buildings.filter(b=>b.air&&!b.dead&&b.kind==='base').length)*(this.race==='Z'?6:15)+(this.race==='Z'?this.units.filter(u=>!u.dead&&['cap','overseer','transportCap'].includes(u.kind)).length+this.jobs.filter(j=>['overseer','transportCap'].includes(j.k)).length:this.count('cap',true))*8+sum(this.buildings,b=>b.dead?0:b.extraSupply||0))}
  get score(){
  const live=this.units.filter(u=>!u.dead&&!u.expires)
  const m=sum(live,u=>u.paid[0]),gas=sum(live,u=>u.paid[1])
  return {m,gas,total:m+3*gas}
  }
- get strength(){return sum(this.total,u=>u.kind==='cap'?0:value(u.kind))+sum(this.jobs,j=>j.pop&&j.end<=this.now+10?value(j.k):0)}
+ get strength(){return sum(this.total,u=>['cap','transportCap'].includes(u.kind)?0:value(u.kind))+sum(this.jobs,j=>j.pop&&j.end<=this.now+10?value(j.k):0)}
  gasSlots(b,n){
   const wells=this.gasPaused?[]:this.buildings.filter(x=>x.kind==='gas'&&x.done&&!x.dead&&x.site===b.site&&x.stock>0)
   return {wells,gas:Math.min(wells.length*3,Math.floor(n*.32))}
@@ -160,7 +160,7 @@ export class Side {
  }
  get rate(){return this.bases.reduce((a,b)=>{let [m,g]=this.yields(b);return [a[0]+m,a[1]+g]},[0,0])}
  count(k,ready=false){
-  if(k==='cap'&&this.race==='Z')return this.total.filter(u=>u.kind==='cap'||u.kind==='overseer').length+this.jobs.filter(j=>j.k==='overseer'||(!ready&&j.k==='cap')).length
+  if(k==='cap'&&this.race==='Z')return this.total.filter(u=>['cap','overseer','transportCap'].includes(u.kind)).length+this.jobs.filter(j=>['overseer','transportCap'].includes(j.k)||(!ready&&j.k==='cap')).length
   return this.buildings.filter(x=>!x.air&&!x.detached&&!x.dead&&(!ready||x.done)&&(x.kind===k||x.stage===k||(k==='lair'&&x.stage==='hive')||(!ready&&x.evolving===k))).length
  }
  nextSite(){return this.game.sites.slice(this.spawnSide*7,this.spawnSide*7+7).find(s=>(this.exhaust.get(s.id)??10800)>0&&![...this.buildings,...this.seen.values()].some(b=>!b.air&&b.kind==='base'&&b.site===s.id))}
@@ -182,6 +182,11 @@ export class Side {
  let u:any={paid:[k==="mite"?25:d.m,d.g],id:this.game.uid++,kind:k,owner:this.id,scout,x:p.x+rr*Math.cos(a),y:p.y+rr*Math.sin(a),hp,max:hp,shield:d.shield,maxShield:d.shield,air:d.air,r:d.supply>=4?1.05:d.supply>=2?.72:.44,order:'hold',dest:null,lane:-1,cd:0,damageAt:-99,skill:0,boost:0,energy:50,angle:this.id?2.6:-.6,group:this.fresh,site:p.site??this.home.site,mining:k==='worker'&&!scout}
  if(this.game.blocked(u.x,u.y)){u.x=p.x;u.y=p.y}
  if(u.mining)u.group=0
+ if(this.game.ops&&k==='cap'){
+   u.x=clamp(p.x+5*this.direction,1,179);u.y=clamp(p.y-4*this.direction,1,115)
+   u.r=.85
+ }
+ if(this.game.ops&&['cap','queen','transportCap'].includes(k))u.group=++this.group
  if(k==='bomb'&&this.levels.hooks){u.max+=5;u.hp+=5}
  if(k==='queen'&&!this.game.legacy)u.energy=25
  this.units.push(u);return u
@@ -283,6 +288,10 @@ export class Side {
  return {from,larvae}
  }
  sourcesFor(k,q){
+ if(this.game.ops&&morph[k]==='cap'){
+   return this.army.filter(u=>u.kind==='cap'&&!u.carry?.length&&(!q.ids?.length||q.ids.includes(u.id)))
+     .sort((a,b)=>dist(a,this.home)-dist(b,this.home)).slice(0,1)
+ }
  return this.army.filter(u=>morph[k].split(' ').includes(u.kind)&&(q.ids?q.ids.includes(u.id):u.order==='hold'&&this.bases.some(b=>dist(b,u)<19))).slice(0,k==='archon'?2:1)
  }
  check(k,q:any={}):any{
@@ -516,7 +525,7 @@ export class Side {
    continue
  }
  if(origin){u.paid=j.origin.reduce((a,v)=>[a[0]+v.paid[0],a[1]+v.paid[1]],[d.m,d.g]);Object.assign(u,{x:origin.x,y:origin.y,group:origin.group,order:origin.order,dest:origin.dest})}
- else if(k!=='worker'&&(this.rallyPoint||this.rally!==b.site)){u.dest=this.destination;u.order=this.game.oldCombat?'move':'attack'}
+ else if(k!=='worker'&&!(this.game.ops&&['cap','queen'].includes(k))&&(this.rallyPoint||this.rally!==b.site)){u.dest=this.destination;u.order=this.game.oldCombat?'move':'attack'}
  }
  if(!this.bot)this.interrupt(k)
  return false})

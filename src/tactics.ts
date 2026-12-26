@@ -16,7 +16,7 @@ export const skills:any={
  boost:['加速','lift','',14],yamato:['大和炮','cruiser','yamato',71,0,10],jump:['战术跳跃','cruiser','',71,0,220],
  bile:['腐蚀胆汁','ravager','',7,0,9],burrow:['潜地 / 起身','lurker','',2],heal:['输血','queen','',2,50,7],blast:['引爆','bomb','',1],
  grab:['绑架','viper','',2,75,9],fungal:['真菌增生','infestor','',2,75,10],shroud:['微生物护罩','infestor','shroud',2,75,9],swarm:['释放蝗虫','host','',43,0,17],
- load:['装载','lift prism cap','',0],unload:['卸载','lift prism cap','',0]
+ load:['装载','lift prism cap transportCap','',0],unload:['卸载','lift prism cap transportCap','',0]
 }
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function cast(g,s,group,k,p,chained=false){

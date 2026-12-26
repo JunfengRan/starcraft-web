@@ -10,7 +10,7 @@ export function defend(g,s,contacts){
  const threats=[]
  for(const o of contacts){
    if(o.mining||['cap','observer','overseer'].includes(o.kind))continue
-   if(!s.buildings.some(b=>!b.air&&dist(b,o)<(b.kind==='base'?26:17)))continue
+   if(!s.buildings.some(b=>b.kind!=='tumor'&&!b.air&&dist(b,o)<(b.kind==='base'?26:17)))continue
    let zone=threats.find(z=>dist(o,z.target)<13&&!!o.air===z.air)
    if(!zone){
      zone={target:o,air:!!o.air,need:0,covered:0,team:[]}
@@ -35,7 +35,7 @@ export function defend(g,s,contacts){
        const d=weapon(s,b)
        if(covers(d,z.air)&&dist(b,z.target)<=d.range+b.r)z.covered+=90
      }
-     z.candidates=pool.filter(({u,d})=>covers(d,z.air)&&(!u.mode||dist(u,z.target)<=d.range+1))
+     z.candidates=pool.filter(({u,d})=>covers(d,z.air)&&(!g.ops||u.kind!=='queen'||!u.expedition&&dist(u,z.target)<17)&&(!u.mode||dist(u,z.target)<=d.range+1))
        .map(({u,d})=>{
          const range=dist(u,z.target)
          const active=u.dest&&['attack','kite','push','raid','flank'].includes(u.order)

@@ -44,7 +44,7 @@ for(const race of 'PTZ'){
  assert.equal(s.units.filter(u=>u.kind===k).length,before+(k==='mite'?2:1));produced++
  }
 }
-assert.equal(produced,50)
+assert.equal(produced,51)
 console.log(produced,'unit types produced,',researched,'research steps')
 {
  const side=new Game({race:'P',enemy:'T',n:1,mmr:2500,style:1,seed:42}).me

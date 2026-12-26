@@ -1,3 +1,4 @@
+import {watchRoutes} from './zerg'
 import {rooted,grow} from './creep'
 import {defend} from './defense'
 import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
@@ -432,7 +433,7 @@ export class Game {
       r = a.rand,
       plan = a.route,
       army = a.army.filter((x) => x.order !== 'drop'&&x.kind!=='cap'&&
-        !(this.modern&&this.me.race==='P'&&x.kind==='queen'))
+        !(this.ops?['queen','transportCap'].includes(x.kind):this.modern&&this.me.race==='P'&&x.kind==='queen'))
     let seen = this.known(a),
       contacts = this.view(a).filter((o) => !o.building && !o.scout)
     let danger = contacts.find((o) => a.buildings.some((b) => near(o, b, 21)))
@@ -660,7 +661,7 @@ export class Game {
       if(u.mode&&u.kind!=='jet'||u.buried&&!(s.levels.tunnel&&u.kind==='shell'))spd=0
       if(u.buried){u.hp=Math.min(u.max,u.hp+(s.levels.tunnel?.7:.1));if(u.dest&&spd)this.path(u,u.dest,spd);continue}
       if(s.levels[{banshee:'rotors',prism:'gravity',observer:'boosters',void:'flux',ultra:'synthesis'}[u.kind]])spd*=1.35
-      if(['cap','overseer'].includes(u.kind)&&s.levels.sacs)spd*=u.kind==='cap'?3:1.5
+      if(['cap','transportCap','overseer'].includes(u.kind)&&s.levels.sacs)spd*=u.kind==='overseer'?1.5:3
       if(this.ops&&s.race==='Z'&&!u.air&&!u.building&&u.kind!=='worker'&&rooted(s,u))
         spd*=u.kind==='queen'?2.7:1.3
       if(u.locked&&u.locked.until>t&&u.locked.at<=t){
@@ -684,6 +685,10 @@ export class Game {
       if(u.kind==='lift'&&u.energy>.3){
         let v=s.army.find(v=>!v.air&&v.hp<v.max&&near(u,v,5))
         if(v){v.hp=Math.min(v.max,v.hp+1.26);u.energy-=.3}
+      }
+      if(this.ops&&s.bot&&u.kind==='queen'&&!u.expedition&&!u.guard&&s.bases.length){
+        const home=s.bases.reduce((a,b)=>dist(u,a)<dist(u,b)?a:b)
+        if(dist(u,home)>12&&u.order!=='move')this.assign([u],'move',home)
       }
       if (u.order === 'drop') {
         if (this.path(u, u.dest, spd) || near(u, u.dest, 6)) {
@@ -722,6 +727,7 @@ export class Game {
             continue
           let gap = dist(u, v) - v.r - u.r
           if (gap > reach + (u.building ? 0 : 5.5)) continue
+          if(this.ops&&s.bot&&u.kind==='queen'&&!u.expedition&&gap>reach&&!rooted(s,v))continue
           if (!u.air && !v.air && reach <= 2 && this.blocked((u.x + v.x) * 0.5, (u.y + v.y) * 0.5)) continue
           let priority =
             gap +
@@ -915,11 +921,11 @@ export class Game {
       const target = foes
         .filter((o) => near(o, f, 22))
         .sort((x, y) => Number(x.building) - Number(y.building) || x.hp - y.hp)
-      const army = a.army.filter((u) => near(u, f, 21) && u.order !== 'drop' && u.kind !== 'lift')
+      const army = a.army.filter((u) => near(u, f, 21) && u.order !== 'drop' && u.kind !== 'lift'&&(!this.ops||!['cap','transportCap'].includes(u.kind)))
       if (!army.length || !target.length || r() > clamp(a.mmr / 5600, 0.18, 1)) continue
       const local = target.filter((o) => !o.building && o.kind!=='worker')
       if (sum(local, (u) => u.hp) > sum(army, (u) => u.hp) * 1.9 && !near(f, a.home, 30))
-        this.assign(army.filter(u=>!u.guard), 'back', a.home)
+        this.assign(army.filter(u=>!u.guard&&(!this.ops||u.kind!=='queen')), 'back', a.home)
       else {
         for (const u of army) {
           const enemy = target.find((x) => !x.air || D[u.kind].aa)
@@ -967,6 +973,7 @@ export class Game {
     this.simulate()
   }
   manageBot(){
+    if(this.ops)watchRoutes(this,this.ai)
     this.strategy()
     if(this.opt.map!=null)recover(this,this.ai)
     if(this.step%50===0)this.ai.auto()
