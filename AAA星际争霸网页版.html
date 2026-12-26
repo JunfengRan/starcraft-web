@@ -2636,19 +2636,27 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (!committed && !window2) return null;
     return { point: soft || g2.targetSite(1), reason: committed ? "timing" : "exposed" };
   }
+  var biological = (u) => ["rifle", "armor", "ghost", "reaper", "hellbat", "worker"].includes(u.kind);
   function support(g2, s, foes) {
     const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length && !u.guard && !(u.withdraw > g2.time));
-    const infantry = army.filter((u) => ["rifle", "armor", "ghost", "reaper"].includes(u.kind));
+    const infantry = army.filter(biological);
     const ships = army.filter((u) => u.kind === "lift");
-    const line2 = infantry.sort((a, b) => a.hp / a.max - b.hp / b.max || s.direction * (b.x - a.x));
-    for (const [i, u] of ships.entries()) {
-      if (!line2.length) break;
-      const patient = line2[i % line2.length];
+    const assigned = /* @__PURE__ */ new Set();
+    for (const u of ships) {
+      if (!infantry.length) break;
+      const cost4 = (v) => dist(u, v) + 22 * v.hp / v.max + (assigned.has(v) ? 12 : 0);
+      const patient = infantry.reduce((a, b) => cost4(a) <= cost4(b) ? a : b);
+      assigned.add(patient);
       if (dist(u, patient) > 5) g2.assign([u], "move", { x: patient.x - 2 * s.direction, y: patient.y });
       else if (u.dest) g2.assign([u], "hold", null);
     }
     if (g2.me.race !== "T") return;
     const tanks = army.filter((u) => u.kind === "tank");
+    const disabled = /* @__PURE__ */ new Set();
+    if (s.levels.matrix) for (const u of army.filter((v) => v.kind === "raven" && v.energy >= 75)) {
+      const target = foes.filter((v) => v.kind === "tank" && !disabled.has(v.id) && !(v.stunnedUntil > g2.time) && dist(v, u) <= 9).sort((a, b) => dist(a, u) - dist(b, u))[0];
+      if (target && cast(g2, s, [u], "jam", target)) disabled.add(target.id);
+    }
     const handled = /* @__PURE__ */ new Set();
     for (const lead of tanks) {
       if (handled.has(lead.id)) continue;
@@ -2670,9 +2678,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (!mark) continue;
       if (control && enemy3) {
         for (const u of sky) {
-          if (u.kind === "raven" && s.levels.matrix) {
-            if (dist(u, enemy3) > 9) g2.assign([u], "move", enemy3);
-            else if (!(enemy3.stunnedUntil > g2.time)) cast(g2, s, [u], "jam", enemy3);
+          if (u.kind === "raven" && s.levels.matrix && u.energy >= 75 && dist(u, enemy3) > 9 && !disabled.has(enemy3.id)) {
+            const f = 7 / dist(u, enemy3);
+            g2.assign([u], "move", { x: enemy3.x + (u.x - enemy3.x) * f, y: enemy3.y + (u.y - enemy3.y) * f });
+            u.fireMission = g2.time + 1.6;
           }
           if (!["liberator", "banshee"].includes(u.kind)) continue;
           if (u.kind === "liberator" && !u.mode && dist(u, enemy3) <= 10) cast(g2, s, [u], "zone", u);
@@ -10941,7 +10950,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           continue;
         }
         if (u.kind === "lift" && u.energy > 0.3) {
-          let v = s.army.find((v2) => !v2.air && v2.hp < v2.max && near(u, v2, 5));
+          let v = this.strategic ? s.army.filter((v2) => biological(v2) && v2.hp < v2.max && near(u, v2, 5)).sort((a, b) => a.hp / a.max - b.hp / b.max)[0] : s.army.find((v2) => !v2.air && v2.hp < v2.max && near(u, v2, 5));
           if (v) {
             v.hp = Math.min(v.max, v.hp + 1.26);
             u.energy -= 0.3;

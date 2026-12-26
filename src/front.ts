@@ -19,19 +19,30 @@ export function opportunity(g,s,army,seen){
  return {point:soft||g.targetSite(1),reason:committed?'timing':'exposed'}
 }
 
+export const biological=u=>['rifle','armor','ghost','reaper','hellbat','worker'].includes(u.kind)
 export function support(g,s,foes){
  const army=s.army.filter(u=>u.order!=='drop'&&!u.carry?.length&&!u.guard&&!(u.withdraw>g.time))
- const infantry=army.filter(u=>['rifle','armor','ghost','reaper'].includes(u.kind))
+ const infantry=army.filter(biological)
  const ships=army.filter(u=>u.kind==='lift')
- const line=infantry.sort((a,b)=>a.hp/a.max-b.hp/b.max||s.direction*(b.x-a.x))
- for(const [i,u] of ships.entries()){
-   if(!line.length)break
-   const patient=line[i%line.length]
+ const assigned=new Set()
+ for(const u of ships){
+   if(!infantry.length)break
+   // Prefer a wounded squad on this front to a single distant casualty.
+   const cost=v=>dist(u,v)+22*v.hp/v.max+(assigned.has(v)?12:0)
+   const patient=infantry.reduce((a,b)=>cost(a)<=cost(b)?a:b)
+   assigned.add(patient)
    if(dist(u,patient)>5)g.assign([u],'move',{x:patient.x-2*s.direction,y:patient.y})
    else if(u.dest)g.assign([u],'hold',null)
  }
  if(g.me.race!=='T')return
  const tanks=army.filter(u=>u.kind==='tank')
+ // Local matrix opportunities also exist before friendly tanks catch up.
+ const disabled=new Set()
+ if(s.levels.matrix)for(const u of army.filter(v=>v.kind==='raven'&&v.energy>=75)){
+   const target=foes.filter(v=>v.kind==='tank'&&!disabled.has(v.id)&&!(v.stunnedUntil>g.time)&&dist(v,u)<=9)
+     .sort((a,b)=>dist(a,u)-dist(b,u))[0]
+   if(target&&cast(g,s,[u],'jam',target))disabled.add(target.id)
+ }
  const handled=new Set()
  for(const lead of tanks){
    if(handled.has(lead.id))continue
@@ -53,9 +64,10 @@ export function support(g,s,foes){
    if(!mark)continue
    if(control&&enemy){
      for(const u of sky){
-       if(u.kind==='raven'&&s.levels.matrix){
-         if(dist(u,enemy)>9)g.assign([u],'move',enemy)
-         else if(!(enemy.stunnedUntil>g.time))cast(g,s,[u],'jam',enemy)
+       if(u.kind==='raven'&&s.levels.matrix&&u.energy>=75&&dist(u,enemy)>9&&!disabled.has(enemy.id)){
+         const f=7/dist(u,enemy)
+         g.assign([u],'move',{x:enemy.x+(u.x-enemy.x)*f,y:enemy.y+(u.y-enemy.y)*f})
+         u.fireMission=g.time+1.6
        }
        if(!['liberator','banshee'].includes(u.kind))continue
        if(u.kind==='liberator'&&!u.mode&&dist(u,enemy)<=10)cast(g,s,[u],'zone',u)

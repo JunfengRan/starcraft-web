@@ -38,3 +38,18 @@ console.log('All three tech transitions paid from normal build queues')
  g.tacticalAI()
  assert(g.zones.some(z=>z.type==='storm'))
 }
+{
+ const g=make('T','T'),s=g.ai
+ const place=(a,k,x)=>Object.assign(a.spawn(k),{x,y:58,energy:90})
+ const target=place(g.me,'tank',76)
+ const ravens=[place(s,'raven',80),place(s,'raven',81)]
+ s.levels.matrix=1
+ g.look();g.tacticalAI()
+ assert(target.stun>0)
+ assert.equal(ravens.filter(u=>u.energy<75).length,1)
+ const tank=place(s,'tank',82),marine=place(s,'rifle',82),ship=place(s,'lift',83)
+ tank.hp=10;marine.hp=20
+ g.act(s,[],[])
+ assert(marine.hp>20&&ship.energy<90)
+ assert.equal(tank.hp,10)
+}

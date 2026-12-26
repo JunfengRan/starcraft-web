@@ -1,4 +1,4 @@
-import {support,opportunity,areaCast} from './front'
+import {support,opportunity,areaCast,biological} from './front'
 import {recon,skirmish} from './recon'
 import {production} from './production'
 import {splash} from './splash'
@@ -741,7 +741,8 @@ export class Game {
         continue
       }
       if(u.kind==='lift'&&u.energy>.3){
-        let v=s.army.find(v=>!v.air&&v.hp<v.max&&near(u,v,5))
+        let v=this.strategic?s.army.filter(v=>biological(v)&&v.hp<v.max&&near(u,v,5))
+          .sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]:s.army.find(v=>!v.air&&v.hp<v.max&&near(u,v,5))
         if(v){v.hp=Math.min(v.max,v.hp+1.26);u.energy-=.3}
       }
       if(this.ops&&s.bot&&u.kind==='queen'&&!u.expedition&&!u.guard&&s.bases.length){
