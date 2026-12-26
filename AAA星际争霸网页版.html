@@ -2591,6 +2591,27 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function attachment(s, host) {
     return { x: host.x + 2.5 * s.direction, y: host.y + 0.5 * s.direction };
   }
+  var roomForAddon = (s, k) => s.race === "T" && ["gate", "fac", "port"].includes(k);
+  function planned(s, k, p) {
+    const r = footprint(k) / 2;
+    for (const v of s.game.sites) {
+      const x = (p.x - v.x) * (v.id < 7 ? 1 : -1), y = Math.abs(p.y - v.y);
+      if (y < 7 + r && x + r > -10 && x - r < 2) return false;
+      if (y < 10 + r && Math.abs(x) < 2 + r) return false;
+      if (y < 3 + r && x + r > 0 && x - r < 15) return false;
+      if (v.id % 7 === 0 && y < 5 + r && x + r > 8 && x - r < 17) return false;
+    }
+    for (const side of s.game.sides) for (const b of side.buildings) {
+      if (b.dead || b.air) continue;
+      const gap = k === "cap" && b.kind === "cap" ? 0 : 1;
+      if (Math.max(Math.abs(p.x - b.x), Math.abs(p.y - b.y)) < r + b.r + gap) return false;
+      if (!b.addon && roomForAddon(side, b.kind)) {
+        const a = attachment(side, b);
+        if (Math.max(Math.abs(p.x - a.x), Math.abs(p.y - a.y)) < r + 2) return false;
+      }
+    }
+    return true;
+  }
   function automatic(s, k, site, worker, explicit, host) {
     if (host) {
       const p = attachment(s, host);
@@ -2603,10 +2624,16 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (slot) return slot;
     const reverse = s.direction < 0;
     const o = reflect(worker || v, reverse);
-    for (let i = 0; i < (worker ? 65 : 260); i++) {
+    for (let i = 0; i < (worker ? 65 : s.game.fieldRules ? 400 : 260); i++) {
       const a = i * 2.4 + (reverse ? 0 : s.spawnSide) * Math.PI, r = (worker ? 2.5 : 5) + Math.floor(i / 16);
       const p = reflect(snap(k, { x: o.x + r * Math.cos(a), y: o.y + r * Math.sin(a) }), reverse);
-      if (!problem(s, k, p) && !(s.race === "T" && ["gate", "fac", "port"].includes(k) && problem(s, "lab", attachment(s, p)))) return p;
+      if (s.game.fieldRules && !planned(s, k, p)) continue;
+      if (problem(s, k, p)) continue;
+      if (roomForAddon(s, k)) {
+        const a2 = attachment(s, p);
+        if (problem(s, "lab", a2) || s.game.fieldRules && !planned(s, "lab", a2)) continue;
+      }
+      return p;
     }
   }
   var caches = /* @__PURE__ */ new WeakMap();
