@@ -1,4 +1,4 @@
-import {mineralPatch,automatic,footprint,problem,ground} from './terrain'
+import {attachment,snap,mineralPatch,automatic,footprint,problem,ground} from './terrain'
 import {pivot,expanding} from './adaptation'
 import {onCreep,macroCast,boostable} from './macro'
 import {D,tech,cost,roster,dist,clamp,blocked,error,sum,value,arms,morph,warp,evolve,units,buildings,upgrades,abilities} from './rules'
@@ -10,9 +10,63 @@ export class Side {
  mix='auto';branch='';route:any;response='';rally=0;lastThreat=-500;rebuildAt=0
  counter:any=null;unexplained:any=null
  radar:any[]=[]
+ flightBlock(b){
+   if(this.race!=='T'||!this.game.fieldRules||!b?.building||b.dead||b.stage==='planet'||!['base','gate','fac','port'].includes(b.kind))return '无法起飞'
+   if(!b.done||b.evolving||this.jobs.some(j=>j.src===b.id||j.src===b.addon&&b.addon)||
+     this.buildings.some(x=>x.id===b.addon&&!x.done))return '请先完成或取消生产、研究和建造'
+   return ''
+ }
+ pad(k,p){
+   const site=k==='base'&&this.game.sites.find(v=>dist(v,p)<4)
+   return site?{x:site.x,y:site.y}:snap(k,p)
+ }
+ flight(code,ids,p){
+   const b=ids?.length===1&&this.buildings.find(x=>x.id===ids[0])
+   if(this.flightBlock(b))return false
+   if(code==='liftOff'){
+     if(b.air)return false
+     const child=this.buildings.find(x=>x.id===b.addon)
+     if(child){child.parent=0;child.detached=true;b.addon=0}
+     if(b.kind==='base'){
+       this.exhaust.set(b.site,b.stock)
+       for(const u of this.miners.filter(u=>u.site===b.site)){
+         if(Math.max(Math.abs(u.x-b.x),Math.abs(u.y-b.y))<3.1){
+           u.x=b.x-3.6*(b.site<7?1:-1)
+         }
+       }
+     }
+     b.air=true;this.game.epoch++
+   }else{
+     if(!b.air||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false
+     const land=code==='land',at=land?this.pad(b.kind,p):{x:p.x,y:p.y}
+     if(at.x<1||at.x>179||at.y<1||at.y>115||land&&problem(this,b.kind,at,true))return false
+     b.dest=at;b.landing=land
+   }
+   return true
+ }
+ fly(b){
+   this.game.move(b,b.dest,.14)
+   if(dist(b,b.dest)>.02)return
+   if(!b.landing){b.dest=null;return}
+   // Recheck after transit. Stay airborne over a busy pad; never crush a unit.
+   if(problem(this,b.kind,b.dest)||this.game.sides.some(s=>s.units.some(u=>
+     !u.dead&&!u.air&&!u.cargo&&Math.max(Math.abs(u.x-b.x),Math.abs(u.y-b.y))<b.r+u.r)))return
+   const site=[...this.game.sites].sort((a,c)=>dist(a,b)-dist(c,b))[0].id
+   if(b.kind==='base')b.stock=this.exhaust.get(site)??10800
+   Object.assign(b,{...b.dest,site,air:false,landing:false,dest:null})
+   if(b.kind!=='base'){
+     const at=attachment(this,b)
+     const child=this.buildings.find(x=>x.detached&&!x.dead&&dist(x,at)<.01)
+     if(child){
+       b.addon=child.id;child.parent=b.id;child.detached=false;child.site=site
+       child.kind=({gate:'',fac:'f',port:'s'})[b.kind]+(child.kind.endsWith('lab')?'lab':'twin')
+     }
+   }
+   this.game.epoch++
+ }
  swap(ids,commit=false){
    if(this.race!=='T'||ids?.length!==2)return ''
-   const pair=this.buildings.filter(b=>ids.includes(b.id)&&b.done&&!b.dead&&['gate','fac','port'].includes(b.kind))
+   const pair=this.buildings.filter(b=>ids.includes(b.id)&&!b.air&&b.done&&!b.dead&&['gate','fac','port'].includes(b.kind))
    if(pair.length!==2)return ''
    const parts=pair.map(b=>this.buildings.find(x=>x.id===b.addon))
    if(!parts.some(Boolean)||parts.some(x=>x&&(!x.done||x.dead))||this.jobs.some(j=>[...pair,...parts].some(x=>x?.id===j.src)))return ''
@@ -48,7 +102,7 @@ export class Side {
  get spawnSide(){return this.game.opt.reverse?1-this.id:this.id}
  get now(){return this.game.time}
  get home(){return this.bases[0]||this.buildings[0]||this.game.sites[this.spawnSide*7]}
- get bases(){return this.buildings.filter(b=>b.kind==='base'&&b.done&&!b.dead)}
+ get bases(){return this.buildings.filter(b=>b.kind==='base'&&b.done&&!b.dead&&!b.air)}
  get miners(){return this.units.filter(u=>u.mining&&!u.dead)}
  get workers(){return this.units.filter(u=>u.kind==='worker'&&!u.dead).length}
  get away(){return this.workers-this.miners.length}
@@ -56,7 +110,7 @@ export class Side {
  get total(){return this.units.filter(u=>!u.dead&&u.kind!=='worker')}
  get up(){return this.levels.up||0}
  get pop(){return sum(this.units,u=>u.dead?0:cost(this.race,u.kind).supply)+sum(this.jobs,j=>j.pop)}
- get cap(){return Math.min(200,this.bases.length*(this.race==='Z'?6:15)+(this.race==='Z'?this.units.filter(u=>!u.dead&&['cap','overseer'].includes(u.kind)).length+this.jobs.filter(j=>j.k==='overseer').length:this.count('cap',true))*8+sum(this.buildings,b=>b.dead?0:b.extraSupply||0))}
+ get cap(){return Math.min(200,(this.bases.length+this.buildings.filter(b=>b.air&&!b.dead&&b.kind==='base').length)*(this.race==='Z'?6:15)+(this.race==='Z'?this.units.filter(u=>!u.dead&&['cap','overseer'].includes(u.kind)).length+this.jobs.filter(j=>j.k==='overseer').length:this.count('cap',true))*8+sum(this.buildings,b=>b.dead?0:b.extraSupply||0))}
  get score(){
  const live=this.units.filter(u=>!u.dead&&!u.expires)
  const m=sum(live,u=>u.paid[0]),gas=sum(live,u=>u.paid[1])
@@ -107,9 +161,9 @@ export class Side {
  get rate(){return this.bases.reduce((a,b)=>{let [m,g]=this.yields(b);return [a[0]+m,a[1]+g]},[0,0])}
  count(k,ready=false){
   if(k==='cap'&&this.race==='Z')return this.total.filter(u=>u.kind==='cap'||u.kind==='overseer').length+this.jobs.filter(j=>j.k==='overseer'||(!ready&&j.k==='cap')).length
-  return this.buildings.filter(x=>!x.dead&&(!ready||x.done)&&(x.kind===k||x.stage===k||(k==='lair'&&x.stage==='hive')||(!ready&&x.evolving===k))).length
+  return this.buildings.filter(x=>!x.air&&!x.detached&&!x.dead&&(!ready||x.done)&&(x.kind===k||x.stage===k||(k==='lair'&&x.stage==='hive')||(!ready&&x.evolving===k))).length
  }
- nextSite(){return this.game.sites.slice(this.spawnSide*7,this.spawnSide*7+7).find(s=>(this.exhaust.get(s.id)??10800)>0&&![...this.buildings,...this.seen.values()].some(b=>b.kind==='base'&&b.site===s.id))}
+ nextSite(){return this.game.sites.slice(this.spawnSide*7,this.spawnSide*7+7).find(s=>(this.exhaust.get(s.id)??10800)>0&&![...this.buildings,...this.seen.values()].some(b=>!b.air&&b.kind==='base'&&b.site===s.id))}
  newBuilding(k,site,done=false,at?:any){
  const p=at||this.game.sites[site],d=cost(this.race,k)
  let x=p.x,y=p.y
@@ -216,15 +270,15 @@ export class Side {
  let site=q.site??this.home.site
  if(q.point)site=[...this.game.sites].sort((a,b)=>dist(a,q.point)-dist(b,q.point))[0].id
  if(worker&&!q.point&&(k==='base'||!this.game.legacy))site=[...this.game.sites].sort((a,b)=>dist(a,worker)-dist(b,worker))[0].id
- if(k==='base'&&!q.point&&!worker&&(!q.explicit||this.buildings.some(b=>b.site===site&&b.kind==='base')))site=this.nextSite()?.id
+ if(k==='base'&&!q.point&&!worker&&(!q.explicit||this.buildings.some(b=>!b.air&&b.site===site&&b.kind==='base')))site=this.nextSite()?.id
  if(k==='gas'&&!q.point&&!q.explicit&&(!worker||this.game.legacy))site=this.bases.find(b=>this.buildings.filter(x=>x.kind==='gas'&&x.site===b.site).length<2)?.site
- let host=this.buildings.find(b=>b.done&&!b.dead&&(q.host?b.id===q.host:true)&&(D[k]?.addon?b.kind===D[k].addon&&!b.addon:(!b.evolving&&(evolve[k]===b.kind&&!b.stage||evolve[k]&&evolve[k]===b.stage)))&&!this.jobs.some(j=>j.src===b.id&&!j.larva))
+ let host=this.buildings.find(b=>b.done&&!b.dead&&!b.air&&!b.detached&&(q.host?b.id===q.host:true)&&(D[k]?.addon?b.kind===D[k].addon&&!b.addon:(!b.evolving&&(evolve[k]===b.kind&&!b.stage||evolve[k]&&evolve[k]===b.stage)))&&!this.jobs.some(j=>j.src===b.id&&!j.larva))
  return {worker,site,host}
  }
  source(k,q:any={}){
  let d=this.spec(k),fac=d.lab||d.factory
  const larvae=this.race==='Z'&&fac==='base'&&k!=='queen'
- const from=this.buildings.find(b=>b.done&&!b.dead&&(!b.evolving||larvae)&&(b.kind===fac||b.stage===fac||fac==='lair'&&b.stage==='hive')&&this.powered(b)&&
+ const from=this.buildings.find(b=>b.done&&!b.dead&&!b.air&&!b.detached&&(!b.evolving||larvae)&&(b.kind===fac||b.stage===fac||fac==='lair'&&b.stage==='hive')&&this.powered(b)&&
   (larvae?b.larva>0:(!(b.cool>this.now)&&(!d.req.split(' ').some(r=>D[r]?.addon)||this.buildings.some(x=>x.id===b.addon&&x.done&&d.req.split(' ').includes(x.kind)))&&this.jobs.filter(j=>j.src===b.id&&!j.larva).length<(this.buildings.some(x=>x.id===b.addon&&x.done&&x.kind.endsWith('twin'))?2:1))))
  return {from,larvae}
  }
@@ -262,12 +316,12 @@ export class Side {
  if(k==='cap'&&this.cap>=200)return {wait:'人口已满'}
  let at=worker&&k!=='gas'?worker:null
  if(at&&k==='base'){
- if(dist(at,this.game.sites[site])>9||this.buildings.some(b=>b.kind==='base'&&b.site===site))return {wait:'请靠近空矿'}
+ if(dist(at,this.game.sites[site])>9||this.buildings.some(b=>!b.air&&b.kind==='base'&&b.site===site))return {wait:'请靠近空矿'}
  at=null
  }
  if(this.game.opt.map!=null){
    if(k==='worm'&&q.point&&!this.units.concat(this.buildings).some(u=>!u.dead&&!u.cargo&&dist(u,q.point)<11))return {wait:'需要视野'}
-   if(k==='base'&&this.buildings.some(b=>b.site===site&&b.kind==='base'))return {wait:'矿区已有基地'}
+   if(k==='base'&&this.buildings.some(b=>!b.air&&b.site===site&&b.kind==='base'))return {wait:'矿区已有基地'}
    if(q.point&&worker&&dist(worker,q.point)>10)return {wait:'农民距离过远'}
    at=q.point||automatic(this,k,site,worker,q.explicit,null)
    if(!at)return {wait:'没有合适位置'}
@@ -394,7 +448,10 @@ export class Side {
  }
  }
  tick(){
- if(this.game.fieldRules)this.harvest()
+ if(this.game.fieldRules){
+   for(const b of this.buildings)if(b.air&&b.dest)this.fly(b)
+   this.harvest()
+ }
  if(!this.game.legacy)for(const b of this.bases){
    if(this.race==='P'||b.stage==='orbital')b.energy=Math.min(200,b.energy+.07875)
    if(b.mules)b.mules=b.mules.filter(end=>end>this.now)

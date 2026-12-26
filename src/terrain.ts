@@ -127,7 +127,7 @@ export function problem(s,k,p,preview=false){
  if(k==='gas'&&!sites.some(v=>Math.abs(v.x-p.x)<2&&Math.abs(Math.abs(v.y-p.y)-8)<2))return '请对准瓦斯'
  for(let x=p.x-r+.5;x<p.x+r;x++)for(let y=p.y-r+.5;y<p.y+r;y++)if(ground(s.game.terrainId,x,y))return '地形阻挡'
  const overlaps=b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y))<r+b.r
- if(s.game.rocks.some(overlaps)||s.game.sides.some(a=>a.buildings.some(b=>!b.dead&&(!preview||s===a||s.visible.has(b.id))&&overlaps(b))))return '位置已占用'
+ if(s.game.rocks.some(overlaps)||s.game.sides.some(a=>a.buildings.some(b=>!b.dead&&!b.air&&(!preview||s===a||s.visible.has(b.id))&&overlaps(b))))return '位置已占用'
  if(!s.legal(k,p))return s.race==='P'?'缺少供能':'缺少菌毯'
  return ''
 }
@@ -189,7 +189,7 @@ function grid(g){
  if(data?.epoch===g.epoch)return data.cells
  const cells=layers[g.terrainId].slice()
  for(const b of [...g.rocks,...g.sides.flatMap(s=>s.buildings)]){
-  if(b.dead||b.lowered)continue
+  if(b.dead||b.lowered||b.air)continue
   // A five-tile base can sit on an integer coordinate. Resolve half-cell ties
   // towards the same local edge at each spawn, including captured expansions.
   const flip=g.modern&&b.x>90

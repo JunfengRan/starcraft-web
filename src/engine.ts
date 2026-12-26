@@ -328,6 +328,7 @@ export class Game {
       s.asked.add(this.decision.key);this.decision=null;ok=true
     }
     if(writable){
+      if(['liftOff','fly','land'].includes(code))ok=s.flight(code,a.ids,a.point)
       if(code==='swap')ok=!!s.swap(a.ids,true)
       if(code==='depot'&&s.race==='T'){for(const b of s.buildings)if(b.kind==='cap'&&b.done&&a.ids?.includes(b.id)){b.lowered=!b.lowered;this.epoch++;ok=true}}
       if(code==='buy')ok=s.enqueue(a.k,{point:a.point,site:a.site,explicit:a.site!=null,worker:a.worker,ids:a.ids})
@@ -604,7 +605,7 @@ export class Game {
         s.release(v)
         if(v.addon){const child=s.buildings.find(b=>b.id===v.addon);if(child)child.dead=true}
       }
-      if(v.kind==='base'){s.rebuildAt=this.time+70;s.exhaust.set(v.site,v.stock)}
+      if(v.kind==='base'&&!v.air){s.rebuildAt=this.time+70;s.exhaust.set(v.site,v.stock)}
       if(v.scout)this.note(s.id,'侦察失联',true)
       if (v.building) this.note(s.id, cost(s.race, v.kind).name + ' 被摧毁', true)
       if (v.carry) for (let x of v.carry) x.dead = true

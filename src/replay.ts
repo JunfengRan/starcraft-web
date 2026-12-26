@@ -33,13 +33,14 @@ export function validate(a){
  check(integer(seat,o.peer?1:0))
  const race=seat?o.enemy:o.race
  const allowed=seat?new Set([...buildings(race),...units(race),...upgrades[race]]):keys
- check(integer(t,a.steps)&&t>=last&&['swap','depot','workers','event','open','switch','buy','minus','ability','rally','scout','pull','merge','split','order','skill','quit','accept','deny','lens'].includes(c)&&b&&typeof b==='object')
+ check(integer(t,a.steps)&&t>=last&&['liftOff','fly','land','swap','depot','workers','event','open','switch','buy','minus','ability','rally','scout','pull','merge','split','order','skill','quit','accept','deny','lens'].includes(c)&&b&&typeof b==='object')
  last=t
  for(const k of ['ids','groups','members'])if(b[k]!=null)check(Array.isArray(b[k])&&b[k].length<=500&&b[k].every(v=>integer(v)))
  if(b.keys!=null)check(Array.isArray(b.keys)&&b.keys.length<=500&&b.keys.every(x=>keys.has(x)))
  if(b.site!=null)check(integer(b.site,13))
  if(b.from!=null)check(integer(b.from,13))
  if(b.point)check(Number.isFinite(b.point.x)&&Number.isFinite(b.point.y)&&b.point.x>=0&&b.point.x<=180&&b.point.y>=0&&b.point.y<=116)
+ if(['liftOff','fly','land'].includes(c))check(a.version===VERSION&&race==='T'&&b.ids?.length===1&&(c==='liftOff'||b.point))
  if(c==='lens')check(b.point&&Number.isFinite(b.zoom)&&b.zoom>=.7&&b.zoom<=7)
  if(c==='ability'&&a.version!==LEGACY)check(b.point&&macroSkills[race].some(x=>x[0]===b.k))
  if(c==='skill')check(Object.hasOwn(skills,b.k))

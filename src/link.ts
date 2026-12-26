@@ -14,7 +14,7 @@ export function settings(host,guest,map,seed){
  return {...a,map,seed,enemy:b.race,bot:b.mmr,peer:{n:b.n,style:b.style,workers:b.workers,assist:b.assist}}
 }
 export function allowed(game:Game,seat,code,p){
- if(!['depot','swap','workers','open','switch','buy','minus','ability','rally','scout','pull','merge','split','order','skill','quit'].includes(code))return false
+ if(!['liftOff','fly','land','depot','swap','workers','open','switch','buy','minus','ability','rally','scout','pull','merge','split','order','skill','quit'].includes(code))return false
  try{
    validate({opt:{...game.opt,route:game.pick},stamp:1,steps:0,version:VERSION,commands:[[0,code,p,seat]],battles:[],summary:[0]})
    if(p.point&&(typeof p.point!=='object'||p.point.x<0||p.point.y<0))return false

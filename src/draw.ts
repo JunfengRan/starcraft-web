@@ -576,7 +576,7 @@ export class MapView {
         if (!mini) this.tag('⚠ ' + p.name + ' 交战', project(p).x, project(p).y - 6, p.site!=null&&(p.site<7?0:1)===s.id?friend:enemy)
       }
     if(this.preview&&!mini){
-      const {k,p}=this.preview,at=snap(k,p),r=footprint(k)/2
+      const {k,p}=this.preview,at=this.preview.land?s.pad(k,p):snap(k,p),r=footprint(k)/2
       const why=problem(s,k,at,true),col=why?'#ff514e':'#5bffb2'
       const pos=project(at)
       const footprintPath=(x,y,size)=>{
@@ -622,7 +622,7 @@ export class MapView {
     c.clearRect(0,0,this.w,this.h)
     c.translate(this.ox,this.oy);c.scale(scale,scale)
     const points=new Map()
-    for(const u of s.units){
+    for(const u of s.units.concat(s.buildings.filter(b=>b.air))){
       if(u.dead||u.cargo||(!u.dest&&!u.actions?.length))continue
       const marked=this.chosen.includes(u.id)||u.scout
       const color=marked?gold:'#65f4da'

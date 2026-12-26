@@ -475,12 +475,21 @@ function selectMap(list,shift=false){
  }else choose(list,shift)
  render()
 }
+function flightButtons(s){
+ const b=inspected[0]
+ if(inspected.length!==1||s.race!=='T'||!b.building)return ''
+ const reason=s.flightBlock(b)
+ if(reason==='无法起飞')return ''
+ if(!b.air)return btn('liftOff','起飞','',!!reason,reason||'脱离挂件，暂停生产')
+ return btn('arm fly','飞行移动',armed==='fly'?'on':'')+btn('arm land','降落',armed==='land'?'on':'')+
+   (b.landing&&b.dest&&dist(b,b.dest)<.02?'<small>等待降落区域清空</small>':'')
+}
 function inspection(){
  const s=g.sides[inspected[0].owner]
  const hp=sum(inspected,u=>u.hp+u.shield)
  const max=sum(inspected,u=>u.max+u.maxShield)
  return '<div class="line"><b>'+(s!==g.me?'对手':'已选')+' · '+inspected.length+'</b>'+btn('dismiss','关闭 ×','plain')+'</div><div class="members">'+summary(inspected,s)+'</div>生命与护盾　'+Math.ceil(hp)+' / '+max+
-   (s!==g.me||g.front?'':'<div class="tools">'+(race==='T'&&inspected.length===2?btn('swap','交换挂件','',!s.swap(sourceIds()),s.swap(sourceIds())||'选择两座空闲的生产建筑，至少一侧有已完成挂件'):'')+(race==='T'&&inspected.some(b=>b.kind==='cap')?btn('depot','升降补给站'):'')+categories.map((c,i)=>btn('tab '+i,c)).join('')+'</div>')
+   (s!==g.me||g.front?'':'<div class="tools">'+flightButtons(s)+(race==='T'&&inspected.length===2?btn('swap','交换挂件','',!s.swap(sourceIds()),s.swap(sourceIds())||'选择两座空闲的生产建筑，至少一侧有已完成挂件'):'')+(race==='T'&&inspected.some(b=>b.kind==='cap')?btn('depot','升降补给站'):'')+categories.map((c,i)=>btn('tab '+i,c)).join('')+'</div>')
 }
 function choose(team,toggle=false){
  if(el("commands"))el("commands").scrollTop=0
@@ -590,6 +599,8 @@ function macroBar(){
 }
 function targetHint(){
  const [type,k]=armed.split(':')
+ if(type==='land')return '点选降落位置 · 区域被占用时悬停等待'
+ if(type==='fly')return '点选飞行目的地'
  if(type==='order')return labels[k]+' · '+orderTips[k]+(mobile()?' · 轻触目标':' · 点击目标')
  if(mobile())return type==='build'?g.me.spec(k).name+' · 轻触地图放置':type==='skill'?'轻触目标 · 射程 '+skills[k][5]:type==='ability'?macroSkills[race].find(x=>x[0]===k)[4]:'轻触地图选择目标'
  if(type==='build')return g.me.spec(k).name+' · 点击放置 · Shift 连建 · 右键取消'
@@ -615,7 +626,9 @@ function mapClick(v,e){
  if(armed){
  const shift=appendTarget||e.shiftKey||append
  let [kind,k]=armed.split(':');armed='';appendTarget=false
- if(kind==='build'){
+ if(kind==='land'||kind==='fly'){
+   if(!send(kind,{ids:sourceIds(),point:p}))armed=kind
+ }else if(kind==='build'){
    const at=snap(k,p),why=problem(g.me,k,at,true)
    if(why){toast(why);armed='build:'+k}
    else if(send('buy',{k,point:at,worker:selectedWorker})){toast('已加入队列 · '+at.x+' / '+at.y);if(e.shiftKey||append)armed='build:'+k}
@@ -807,7 +820,7 @@ function seek(t){
  try{g=viewer.seek(t);render()}catch(e){playing=false;toast('录像数据不一致，已停止播放')}
 }
 function drawMaps(){
- main.preview=hover&&armed.startsWith('build:')?{k:armed.slice(6),p:hover}:null
+ main.preview=hover&&armed==='land'&&inspected[0]?{k:inspected[0].kind,p:hover,land:true}:hover&&armed.startsWith('build:')?{k:armed.slice(6),p:hover}:null
  main.draw(g,base??g.me.spawnSide*7)
  mini.draw(g,base??0,true)
  if(!viewer)positionMarkers(main,el('squads'),markerTeams)
@@ -1068,6 +1081,7 @@ function act(code,shift=false){
      toast('已加入建造队列 · '+(worker?placementLabel(worker,null):site==null?'等待矿区':zone(site)))
    }
  }
+ if(a==='liftOff')send('liftOff',{ids:sourceIds()})
  if(a==='swap')send('swap',{ids:sourceIds()})
  if(a==='depot')send('depot',{ids:sourceIds()})
  if(a==='minus')send('minus',{k})
