@@ -103,7 +103,11 @@ export function waveReady(g,army,ready,opening){
  const fresh=ready.filter(u=>!(u.raidUntil>g.time)&&!u.carry?.length&&!(u.fireMission>g.time))
  const fighters=fresh.filter(u=>D[u.kind].atk)
  if(fighters.length<(opening?3:5)&&g.time-g.lastWave<80)return []
- if(fighters.length<2)return []
+ // When production has stalled for two minutes, the last light unit can
+ // still search for an expansion. Never send a lone siege weapon.
+ if(fighters.length<2&&!(g.time>=420&&fighters.length===1&&!heavy(fighters[0])&&
+    !['mine','bomb'].includes(fighters[0].kind)&&
+    army.filter(u=>D[u.kind].atk).length===1&&g.time-g.lastWave>=120))return []
  const s=g.ai
  const screen=fighters.filter(u=>groundFighter(u)&&!heavy(u)&&u.kind!=='bomb')
  if(fighters.some(u=>u.kind==='bomb')&&screen.length<3&&g.time-g.lastWave<90)return []

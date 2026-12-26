@@ -125,3 +125,9 @@ for(const [race,heavy,fast] of [['T','tank','buggy'],['P','spire','ray'],['Z','l
  assert(mobile.some(u=>u.column&&dist(u,core[0].dest)<1))
 }
 console.log('Heavy units retain escorts, mobile raids expire and stragglers rejoin')
+for(const [race,kind] of [['T','tank'],['P','spire'],['Z','lurker']]){
+ const g=new Game({map:1,race:'P',enemy:race,n:1,style:0,mmr:6000,bot:6000,seed:39})
+ g.ai.spawn(kind)
+ g.step=5500;g.strategy()
+ assert.equal(g.wave,0,'No lone '+kind+' under the late search exception')
+}

@@ -4251,7 +4251,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const fresh = ready.filter((u) => !(u.raidUntil > g2.time) && !u.carry?.length && !(u.fireMission > g2.time));
     const fighters = fresh.filter((u) => D[u.kind].atk);
     if (fighters.length < (opening ? 3 : 5) && g2.time - g2.lastWave < 80) return [];
-    if (fighters.length < 2) return [];
+    if (fighters.length < 2 && !(g2.time >= 420 && fighters.length === 1 && !heavy(fighters[0]) && !["mine", "bomb"].includes(fighters[0].kind) && army.filter((u) => D[u.kind].atk).length === 1 && g2.time - g2.lastWave >= 120)) return [];
     const s = g2.ai;
     const screen = fighters.filter((u) => groundFighter(u) && !heavy(u) && u.kind !== "bomb");
     if (fighters.some((u) => u.kind === "bomb") && screen.length < 3 && g2.time - g2.lastWave < 90) return [];
