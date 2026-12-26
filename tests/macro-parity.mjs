@@ -48,3 +48,28 @@ console.log('AI macro uses the same energy, delayed larvae and single-target rul
  g.look()
  assert.equal(g.ai.seen.get(visitor.id).x,visitor.x)
 }
+// Seeing the launcher before it disappears distinguishes delayed impact from stealth.
+{
+ const g=new Game({race:'P',enemy:'T',style:0,map:0,n:1,mmr:6400,bot:6500,seed:26})
+ const s=g.ai,b=s.home
+ const v=Object.assign(g.me.spawn('ray'),{x:b.x-5,y:b.y})
+ g.look()
+ g.act(g.me,[b],[])
+ assert(g.missiles.length&&g.missiles[0].seenAtLaunch)
+ v.dead=true
+ g.step=10;g.look();g.resolveMissiles()
+ assert(b.hp<b.max&&!s.unexplained)
+ b.stage='orbital'
+ const extra=s.newBuilding('base',8,true)
+ extra.stage='orbital'
+ s.counter={needs:true}
+ assert(s.ability(false))
+ assert.equal(b.energy+extra.energy,50)
+ // A new impact merits a scan. Spending energy on a stale mark does not.
+ s.unexplained={x:b.x,y:b.y,until:g.time+90}
+ g.step+=100;g.strategy()
+ assert(!g.zones.some(z=>z.type==='scan'))
+ g.damage(b,1,{x:b.x,y:b.y,id:9999,owner:0})
+ g.step+=10;g.strategy()
+ assert(g.zones.some(z=>z.type==='scan'))
+}

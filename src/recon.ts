@@ -5,7 +5,8 @@ import {macroCast} from './macro'
 export function scan(s,p,reason){
  const g=s.game
  if(s.race!=='T'||s.lastScan+18>s.now||g.zones.some(z=>z.type==='scan'&&z.owner===s.id&&dist(p,z)<z.r))return false
- if(reason==='detect'&&s.unexplained?.spent)return false
+ // Keep the strategic warning for 90s, but never spend a sweep on an old impact.
+ if(reason==='detect'&&(s.unexplained?.spent||p.until-s.now<84||g.detectors(s).some(o=>dist(o,p)<7)))return false
  if(reason!=='detect'&&s.counter?.needs)return false
  if(macroCast(s,'scan',p))return false
  s.lastScan=s.now

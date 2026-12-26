@@ -608,10 +608,11 @@ export class Side {
      if(this.game.ops)return acted
    }else if(this.race==='T'){
      if(this.game.strategic){
-       const reserve=this.counter?.needs||this.game.view(this).some(o=>o.kind==='tank')
+       const reserve=this.counter?.needs&&!this.game.detectors(this).length||this.game.view(this).some(o=>o.kind==='tank')
+       const orbitals=this.bases.filter(b=>b.stage==='orbital').sort((a,b)=>b.energy-a.energy)
        let used=false
        const mines=this.bases.filter(b=>b.stock>0).sort((a,b)=>b.stock-a.stock)
-       for(const b of this.bases)if(mines.length&&b.stage==='orbital'&&b.energy>=(reserve&&!used?100:50)){
+       for(const b of orbitals)if(mines.length&&b.energy>=(reserve&&b===orbitals[0]?100:50)){
          if(!macroCast(this,'mule',mines[0],[b.id]))used=true
        }
        return used

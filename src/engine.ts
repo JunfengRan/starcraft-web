@@ -652,7 +652,7 @@ export class Game {
   damage(v, n, u) {
     if (v.dead) return
     let s = this.sides[v.owner]
-    if(this.opt.map!=null&&n>0&&u.owner!==v.owner&&!s.visible.has(u.sourceId??u.id)&&!this.zones.includes(u)&&s.units.concat(s.buildings).some(b=>!b.dead&&!b.cargo&&near(b,u,11)&&(b.air||elevation(b.x,b.y,this.terrainId)>=elevation(u.x,u.y,this.terrainId))))s.unexplained={x:v.x,y:v.y,until:this.time+90}
+    if(this.opt.map!=null&&n>0&&u.owner!==v.owner&&!u.seenAtLaunch&&!s.visible.has(u.sourceId??u.id)&&!this.zones.includes(u)&&s.units.concat(s.buildings).some(b=>!b.dead&&!b.cargo&&near(b,u,11)&&(b.air||elevation(b.x,b.y,this.terrainId)>=elevation(u.x,u.y,this.terrainId))))s.unexplained={x:v.x,y:v.y,until:this.time+90}
     if(n>0&&u.owner!==v.owner&&(!this.legacy||v.owner===0)){
       this.frontsAt([{x:v.x,y:v.y}])
       if(this.opt.peer)this.as(1-this.me.id,()=>this.frontsAt([{x:v.x,y:v.y}]))
@@ -844,7 +844,7 @@ export class Game {
         if(u.air&&this.zones.some(z=>z.type==='shroud'&&z.owner===target.owner&&near(z,target,z.r)))damage*=.5
         if(['ray','shell','heavy','tank','mine','ravager','tempest'].includes(u.kind)){
           const ticks=u.kind==='mine'?11:Math.max(1,Math.ceil(dist(target,u)/2.2))
-          this.missiles.push({sourceId:u.id,kind:u.kind,x:u.x,y:u.y,X:target.x,Y:target.y,target:target.id,owner:u.owner,damage,aoe:d.aoe,...(this.ops&&d.aoe?{weapon:d,targetAir:!!target.air}:{}),t:this.step,due:this.step+ticks})
+          this.missiles.push({sourceId:u.id,seenAtLaunch:this.strategic&&this.sides[1-u.owner].visible.has(u.id),kind:u.kind,x:u.x,y:u.y,X:target.x,Y:target.y,target:target.id,owner:u.owner,damage,aoe:d.aoe,...(this.ops&&d.aoe?{weapon:d,targetAir:!!target.air}:{}),t:this.step,due:this.step+ticks})
         }else{
         this.damage(target,damage,u)
         if(this.ops&&d.aoe)splash(this,u,target,target,d)
