@@ -169,3 +169,32 @@ for(const [race,enemy,sign,k] of [['P','Z','spire','shell'],['Z','T','shell','la
  assert.equal(attack(),gate.id)
  soldier.target=0;g.act(s,[gate]);assert.equal(soldier.aggro,gate.id)
 }
+
+// Splash uses the secondary target's footprint and armor, not the primary's.
+// Collision still occurs when the initial victim dies before the shell lands.
+{
+ const g=new Game({race:'T',enemy:'Z',style:1,map:0,n:1,seed:23,mmr:6300})
+ const gun=Object.assign(g.me.spawn('tank'),{mode:true,x:32,y:58})
+ const at=(k,x)=>Object.assign(g.ai.spawn(k),{x,y:58})
+ const primary=at('mite',41),armored=at('shell',41.6),outer=at('mite',42.65)
+ const air=at('bat',41.5),cargo=at('mite',41.5),far=at('mite',45)
+ cargo.cargo=air.id
+ const building=g.ai.newBuilding('gate',7,true,{x:41,y:60})
+ g.act(g.me,[primary],[])
+ assert.equal(g.missiles.length,1)
+ primary.dead=true;gun.mode=false
+ g.step=20;g.resolveMissiles()
+ assert(armored.max-armored.hp>outer.max-outer.hp&&outer.hp<outer.max)
+ assert(building.hp<building.max)
+ for(const v of [air,cargo,far])assert.equal(v.hp,v.max)
+}
+for(const kind of ['buggy','lurker']){
+ const g=new Game({race:kind==='buggy'?'T':'Z',enemy:'T',style:1,map:0,n:1,seed:23,mmr:6300})
+ Object.assign(g.me.spawn(kind),{mode:kind==='lurker',x:32,y:58})
+ const at=(x,y)=>Object.assign(g.ai.spawn('rifle'),{x,y})
+ const first=at(34,58),last=at(37,58),side=at(34,60)
+ g.act(g.me,[first],[])
+ assert(first.hp<first.max&&last.hp<last.max)
+ assert.equal(side.hp,side.max)
+}
+console.log('Projectile impact, radial falloff, buildings, cargo and line attacks passed')

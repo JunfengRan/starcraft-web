@@ -123,11 +123,14 @@ export function cast(g,s,group,k,p,chained=false){
 export function effects(g){
  let t=g.time
  for(let z of g.zones){
- if(t<z.start||t>=z.until)continue
+ if(t<z.start||t>=z.until||z.type==='wither')continue
  if(z.type==='bile')for(const a of g.zones)if(a.type==='field'&&dist(a,z)<2)a.until=t
  const s=g.sides[z.owner]
- for(let v of g.sides[1-z.owner].units){
- if(v.dead||v.cargo||dist(v,z)>z.r)continue
+ const foe=g.sides[1-z.owner]
+ const targets=g.ops&&['bile','nuke','blast'].includes(z.type)?foe.units.concat(foe.buildings):foe.units
+ for(let v of targets){
+ if(v.dead||v.cargo||dist(v,z)>z.r+(g.ops?v.r:0))continue
+ if(g.ops&&v.air&&z.type==='grenade')continue
  if(z.type==='trap'){v.stun=t+10;z.until=t}
  if(z.type==='cloud'&&!v.air)v.blind=t+.2
  if(z.type==='missile')v.shredded=t+21

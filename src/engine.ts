@@ -1,3 +1,4 @@
+import {splash} from './splash'
 import {regroup,disengage,microStep} from './maneuver'
 import {patrol} from './control'
 import {watchRoutes} from './zerg'
@@ -647,11 +648,12 @@ export class Game {
     this.missiles=this.missiles.filter(m=>{
       const side=this.sides[1-m.owner],foes=side.units.concat(side.buildings)
       const v=foes.find(x=>x.id===m.target&&!x.dead&&!x.cargo)
-      if(!v)return false
-      m.X=v.x;m.Y=v.y
+      if(!v&&!m.weapon)return false
+      if(v){m.X=v.x;m.Y=v.y}
       if(this.step<m.due)return true
-      this.damage(v,m.damage,m)
-      if(m.aoe)for(const x of foes)if(!x.cargo&&x!==v&&x.air===v.air&&near(x,v,m.aoe))this.damage(x,m.damage*.58,m)
+      if(v)this.damage(v,m.damage,m)
+      if(m.weapon)splash(this,m,{x:m.X,y:m.Y,air:m.targetAir},v,m.weapon)
+      else if(m.aoe)for(const x of foes)if(!x.cargo&&x!==v&&x.air===v.air&&near(x,v,m.aoe))this.damage(x,m.damage*.58,m)
       return false
     })
   }
@@ -800,10 +802,11 @@ export class Game {
         if(u.air&&this.zones.some(z=>z.type==='shroud'&&z.owner===target.owner&&near(z,target,z.r)))damage*=.5
         if(['ray','shell','heavy','tank','mine','ravager','tempest'].includes(u.kind)){
           const ticks=u.kind==='mine'?11:Math.max(1,Math.ceil(dist(target,u)/2.2))
-          this.missiles.push({sourceId:u.id,kind:u.kind,x:u.x,y:u.y,X:target.x,Y:target.y,target:target.id,owner:u.owner,damage,aoe:d.aoe,t:this.step,due:this.step+ticks})
+          this.missiles.push({sourceId:u.id,kind:u.kind,x:u.x,y:u.y,X:target.x,Y:target.y,target:target.id,owner:u.owner,damage,aoe:d.aoe,...(this.ops&&d.aoe?{weapon:d,targetAir:!!target.air}:{}),t:this.step,due:this.step+ticks})
         }else{
         this.damage(target,damage,u)
-        if (d.aoe)
+        if(this.ops&&d.aoe)splash(this,u,target,target,d)
+        else if (d.aoe)
           for (let v of foes)
             if (v !== target && v.air === target.air && near(v, target, d.aoe))
               this.damage(v, damage * 0.58, u)

@@ -2205,13 +2205,16 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function effects(g2) {
     let t = g2.time;
     for (let z of g2.zones) {
-      if (t < z.start || t >= z.until) continue;
+      if (t < z.start || t >= z.until || z.type === "wither") continue;
       if (z.type === "bile") {
         for (const a of g2.zones) if (a.type === "field" && dist(a, z) < 2) a.until = t;
       }
       const s = g2.sides[z.owner];
-      for (let v of g2.sides[1 - z.owner].units) {
-        if (v.dead || v.cargo || dist(v, z) > z.r) continue;
+      const foe = g2.sides[1 - z.owner];
+      const targets = g2.ops && ["bile", "nuke", "blast"].includes(z.type) ? foe.units.concat(foe.buildings) : foe.units;
+      for (let v of targets) {
+        if (v.dead || v.cargo || dist(v, z) > z.r + (g2.ops ? v.r : 0)) continue;
+        if (g2.ops && v.air && z.type === "grenade") continue;
         if (z.type === "trap") {
           v.stun = t + 10;
           z.until = t;
@@ -2526,6 +2529,56 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
   };
+
+  // src/splash.ts
+  function splash(g2, u, p, primary, d) {
+    const s = g2.sides[u.owner], enemy3 = g2.sides[1 - u.owner];
+    const targets = enemy3.units.concat(enemy3.buildings).filter((v) => !v.dead && !v.cargo && v !== primary);
+    if (u.kind === "bat") {
+      let from = p;
+      for (const scale of [1 / 3, 1 / 9]) {
+        let index2 = -1, closest = 3.5;
+        for (let i = 0; i < targets.length; i++) {
+          const gap = dist(from, targets[i]) - targets[i].r;
+          if (gap < closest) {
+            closest = gap;
+            index2 = i;
+          }
+        }
+        if (index2 === -1) break;
+        from = targets.splice(index2, 1)[0];
+        g2.damage(from, hit(s, u, from, d) * scale, u);
+      }
+      return;
+    }
+    const length = dist(u, p) || 1, dx = (p.x - u.x) / length, dy = (p.y - u.y) / length;
+    for (const v of targets) {
+      if (!!v.air !== !!p.air) continue;
+      const along = (v.x - u.x) * dx + (v.y - u.y) * dy, side = Math.abs((v.x - u.x) * dy - (v.y - u.y) * dx);
+      const gap = Math.max(0, dist(p, v) - v.r);
+      let scale = 1;
+      switch (u.kind) {
+        case "buggy":
+        case "lurker":
+          if (along < 0 || along > d.range + u.r + v.r || side > v.r + 0.55) continue;
+          break;
+        case "spire":
+          if (Math.abs(along - length) > v.r + 0.48 || side > v.r + d.aoe) continue;
+          break;
+        case "ultra":
+        case "hellbat":
+          if (along < 0 || side > along + v.r || gap > d.aoe) continue;
+          break;
+        default:
+          if (gap > d.aoe) continue;
+          if (u.kind === "tank") scale = gap < 0.5 ? 1 : gap < 1 ? 0.5 : 0.25;
+          if (u.kind === "mine") scale = 0.32;
+      }
+      let amount = hit(s, u, v, d) * scale;
+      if (u.air && g2.zones.some((z) => z.type === "shroud" && z.owner === v.owner && dist(z, v) < z.r)) amount *= 0.5;
+      g2.damage(v, amount, u);
+    }
+  }
 
   // src/maneuver.ts
   function strength(s, team, targets) {
@@ -10301,12 +10354,15 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       this.missiles = this.missiles.filter((m) => {
         const side = this.sides[1 - m.owner], foes = side.units.concat(side.buildings);
         const v = foes.find((x) => x.id === m.target && !x.dead && !x.cargo);
-        if (!v) return false;
-        m.X = v.x;
-        m.Y = v.y;
+        if (!v && !m.weapon) return false;
+        if (v) {
+          m.X = v.x;
+          m.Y = v.y;
+        }
         if (this.step < m.due) return true;
-        this.damage(v, m.damage, m);
-        if (m.aoe) {
+        if (v) this.damage(v, m.damage, m);
+        if (m.weapon) splash(this, m, { x: m.X, y: m.Y, air: m.targetAir }, v, m.weapon);
+        else if (m.aoe) {
           for (const x of foes) if (!x.cargo && x !== v && x.air === v.air && near(x, v, m.aoe)) this.damage(x, m.damage * 0.58, m);
         }
         return false;
@@ -10483,10 +10539,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           if (u.air && this.zones.some((z) => z.type === "shroud" && z.owner === target.owner && near(z, target, z.r))) damage *= 0.5;
           if (["ray", "shell", "heavy", "tank", "mine", "ravager", "tempest"].includes(u.kind)) {
             const ticks = u.kind === "mine" ? 11 : Math.max(1, Math.ceil(dist(target, u) / 2.2));
-            this.missiles.push({ sourceId: u.id, kind: u.kind, x: u.x, y: u.y, X: target.x, Y: target.y, target: target.id, owner: u.owner, damage, aoe: d.aoe, t: this.step, due: this.step + ticks });
+            this.missiles.push({ sourceId: u.id, kind: u.kind, x: u.x, y: u.y, X: target.x, Y: target.y, target: target.id, owner: u.owner, damage, aoe: d.aoe, ...this.ops && d.aoe ? { weapon: d, targetAir: !!target.air } : {}, t: this.step, due: this.step + ticks });
           } else {
             this.damage(target, damage, u);
-            if (d.aoe) {
+            if (this.ops && d.aoe) splash(this, u, target, target, d);
+            else if (d.aoe) {
               for (let v of foes)
                 if (v !== target && v.air === target.air && near(v, target, d.aoe))
                   this.damage(v, damage * 0.58, u);
