@@ -26,6 +26,19 @@ export function production(g,s){
  const targets:Array<[string,number]>=[]
  const add=(k,goal=1)=>targets.push([k,goal])
  if(t>105&&count('gas')<Math.min(seats*2,t<185?2:t<255?3:6))add('gas',Math.min(6,seats*2))
+ const banes=s.counter?.banes
+ if(banes){
+   add('burst')
+   if(count('burst')){
+     // Each larva yields two lings. Keep a screen and replenish morph sources.
+     const missing=Math.max(0,banes-n('bomb'))
+     const screen=Math.min(16,banes+2)
+     if(n('mite')+s.active('mite').length<screen+missing)add('mite',screen+missing)
+     if(built('burst')&&(n('mite')>2||danger))add('bomb',banes)
+     add('speed')
+     if(n('bomb')>=2&&built('lair'))add('hooks')
+   }
+ }
  if(terran){
    const mirror=vs==='T'
    add('fac',seats>=2&&s.workers>=30&&t>=250?2:1);add('flab');if(s.workers>=15)add('orbital')
@@ -70,7 +83,7 @@ export function production(g,s){
    }
  }else if(!rush&&t>175){
    add('lair');add('nest')
-   if(vs==='T'){add('burst');add('bomb',4)}
+   if(vs==='T'&&!banes){add('burst');add('bomb',4)}
    add('den');add('needle',4)
    if(t>255){
      add('lurkerDen');add('lurker',3);add('pit')

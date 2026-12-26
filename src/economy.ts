@@ -646,6 +646,15 @@ export class Side {
  if(manual)this.game.note(this.id,abilities[this.race])
  return true
  }
+  // Match routine spending, emergency defense and surplus production to the
+  // same observed threat. Stop prioritizing morphs once the quota is covered.
+  bioMix(){
+    const goal=this.counter?.banes
+    if(!goal)return []
+    const count=k=>this.total.filter(u=>u.kind===k).length+this.active(k).length
+    const miss=goal-count('bomb'),lings=count('mite')+this.active('mite').length
+    return [...(miss>0&&lings>2?['bomb']:[]),...(lings<goal+2+Math.max(0,miss)?['mite']:[])]
+  }
   emergencyProduction(){
     const p=this.race==='P',z=this.race==='Z'
     const train=k=>this.order(k,1,false)
@@ -657,7 +666,7 @@ export class Side {
     const choices=z?(this.defendAir?['queen','needle','shell','mite']:['shell','mite','queen'])
       :p?(this.defendAir?['ray','wing','blade']:['heavy','ray','blade']):['rifle','tank','armor','jet']
     for(let n=0;n<24;n++){
-      const k=choices.find(k=>!this.reason(k))
+      const k=[...this.bioMix(),...choices].find(k=>!this.reason(k))
       if(!k||!train(k))break
     }
     if(!z&&c('gate')<Math.min(6,2+2*this.bases.length)&&this.m>=150)train('gate')
@@ -722,7 +731,7 @@ export class Side {
     if(this.race!=='Z'&&this.count('gate')<Math.min(12,this.bases.length*4))buy('gate')
     const choices=this.race==='P'?['heavy','ray','blade']:this.race==='T'?['tank','armor','rifle']:['needle','shell','mite']
     while(this.m>=250){
-      const k=choices.find(k=>!this.reason(k))
+      const k=[...this.bioMix(),...choices].find(k=>!this.reason(k))
       if(!k||!buy(k))break
     }
   }
@@ -777,9 +786,9 @@ export class Side {
       if(!c('fac'))buy('fac')
       if(this.total.filter(u=>u.kind==='buggy').length<3)buy('buggy')
     }
-    if(counter)this.antiArmorProduction()
+    if(counter&&!this.counter?.banes)this.antiArmorProduction()
     if(!emergency&&!this.game.oldStrategy&&this.mmr>=6000&&this.pop<200&&this.m>700&&this.m>this.g)this.investSurplus()
-    if(counter)return
+    if(counter&&!this.counter?.banes)return
     if(emergency){this.emergencyProduction();return}
     let reserve = 0
     const need = (k: string) => {
@@ -950,7 +959,7 @@ export class Side {
       ]),
     )
     for (let i = 0; i < (z ? 12 : 16); i++) {
-      let k = order.find((k) => k && k !== 'lift' && this.m >= D[k].m + reserve && !this.reason(k))
+      let k = [...this.bioMix(),...order].find((k) => k && k !== 'lift' && this.m >= D[k].m + reserve && !this.reason(k))
       if (!k || !this.order(k, 1, false)) break
       if (z && this.rand() < 0.5) order.push(order.shift())
     }

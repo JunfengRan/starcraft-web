@@ -51,6 +51,14 @@ export function assess(g,s){
  const cost=s.race==='T'?250:s.race==='P'?150:100
  const anticipate=prior*skill*(s.workers*25+100)>cost&&!known.some(o=>['shell','armor','tank'].includes(o.kind))
  s.counter={needs,air,heavy:!!heavy,anticipate,prior,at:t,x:target.x,y:target.y,response:evidence?.[2]||[]}
+ if(g.formation&&s.race==='Z'&&g.me.race==='T'){
+   // Scale the screen to recently scouted infantry, never the hidden roster.
+   const marines=known.filter(o=>o.kind==='rifle').length
+   const bio=marines+known.filter(o=>o.kind==='armor').length
+   const confirmed=marines>=3||bio>=2&&(seen('lift')||s.intel.has('stim'))
+   s.counter.banes=confirmed?clamp(Math.ceil(marines*.7+bio*.2),4,14):0
+   if(s.counter.banes!==before?.banes)g.record('bioResponse',s.id,s.counter.banes,marines)
+ }
  if(needs!==before?.needs||air!==before?.air)g.record('counter',s.id,needs,air,prior)
  if(needs){
    if(s.race==='T'&&uncertain&&!g.zones.some(z=>z.type==='scan'&&z.owner===s.id&&dist(z,target)<10))g.strategic?scan(s,target,'detect'):macroCast(s,'scan',target)

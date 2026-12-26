@@ -1016,6 +1016,12 @@ export class Game {
           if(this.strategic&&u.fireMission>this.time)continue
           if(this.strategic)areaCast(this,a,u,target)
           if(this.strategic&&u.clearUntil>this.time)continue
+          if(this.formation&&u.kind==='bomb'){
+            const infantry=target.filter(v=>['rifle','ghost','armor','worker'].includes(v.kind)&&near(v,u,7))
+            const score=v=>infantry.reduce((n,w)=>n+(near(v,w,2.5)?w.kind==='armor'?1:2:0),0)-dist(u,v)*.6
+            const cluster=infantry.sort((a,b)=>score(b)-score(a))[0]
+            if(cluster){u.target=cluster.id;u.order='push';continue}
+          }
           const enemy = target.find((x) => !x.air || D[u.kind].aa)
           if (!enemy||this.ops&&u.kind==='queen'&&u.order==='move'&&!u.expedition) continue
           if (u.kind==='ray'&&u.hp<u.max*.5)cast(this,a,[u],'blink',{x:u.x-4*(this.modern?a.direction:-1),y:u.y+3*(this.modern?a.direction:-1)})

@@ -53,3 +53,24 @@ console.log('All three tech transitions paid from normal build queues')
  assert(marine.hp>20&&ship.energy<90)
  assert.equal(tank.hp,10)
 }
+// Scouting, not the hidden army, determines the response. Expire stale sightings.
+{
+ const g=make('T','Z'),s=g.ai
+ g.step=1900
+ s.m=s.g=3000
+ s.newBuilding('gate',s.home.site,true)
+ const bio=Array.from({length:10},()=>g.me.spawn('rifle'))
+ g.look();g.manageBot()
+ assert.equal(s.counter.banes,0)
+ Object.assign(s.spawn('overseer'),{x:90,y:58})
+ for(const u of bio)Object.assign(u,{x:88,y:58})
+ g.step+=10;g.look();g.manageBot()
+ assert(s.counter.banes>=7&&s.count('burst')>0)
+ s.buildings.find(b=>b.kind==='burst').done=true
+ for(let i=0;i<8;i++)s.spawn('mite')
+ g.step+=10;g.manageBot()
+ assert(s.active('bomb').length)
+ for(const u of bio)Object.assign(u,{x:g.me.home.x,y:g.me.home.y})
+ g.step+=710;g.look();g.strategy()
+ assert.equal(s.counter.banes,0)
+}
