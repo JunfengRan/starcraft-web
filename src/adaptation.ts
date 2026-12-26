@@ -1,3 +1,4 @@
+import {matchups} from './control'
 import {book,holdout} from '../data/openings.json'
 import {dist,D,roster,clamp} from './rules'
 import {macroCast} from './macro'
@@ -5,10 +6,18 @@ export function strategyFor(g,plans,r){
  const opt=g.opt,pair=opt.race+opt.enemy
  const training=plans.map((_,i)=>i).filter(i=>!holdout[pair].includes(i))
  const sampled=training[Math.floor(r()*training.length)]
- const pick=opt.route??sampled
+ const profile=!opt.priorOps&&!opt.priorField&&!opt.priorBalance&&!opt.validation&&matchups[opt.enemy+opt.race]
+ const pick=opt.route??(profile?profile.routes[opt.map]:sampled)
  const plan=plans[pick]
  const pool=book.filter(o=>o.pair===opt.enemy+opt.race&&o.mix.length&&o.stage!=='后期'&&o.validation===!!opt.validation)
- const row=pool[opt.opening??Math.floor(r()*pool.length)]
+ const row=opt.opening!=null?pool[opt.opening]:profile?pool.find(o=>profile.row.test(o.name))||pool.find(o=>o.mix.includes(profile.unit))||pool[0]:pool[Math.floor(r()*pool.length)]
+ if(profile&&opt.opening==null){
+   const mix=[...new Set([profile.unit,...(row?.mix||[]).filter(k=>roster[opt.enemy].includes(k))])]
+   const first=profile.expand
+   return {pick,plan:{...plan,mix,row,name:row?.name||plan.name,
+     mark:Math.min(plan.mark,opt.enemy==='Z'?175:220),
+     expand:[first,Math.min(plan.expand[1]||first+145,first+145),...plan.expand.slice(2)]}}
+ }
  if(!row)return {pick,plan}
  const mix=row.mix.filter(k=>roster[opt.enemy].includes(k))
  const rush=/一波|野|前置|rush/i.test(row.name)
@@ -74,6 +83,7 @@ export function expanding(s){
    s.count('base')===1&&s.workers>=15&&s.now>=(s.race==='P'?137:125)||
    s.count('base')===2&&s.bases.length===2&&s.workers>=32&&s.now>315)
  const natural=s.count('base')===1&&s.workers>=17&&(
+   g.ops&&s.race==='T'&&vs!=='T'&&s.count('gate')&&s.now>=s.route.expand[0]||
    s.race==='T'&&vs==='P'&&s.now>=(s.style===0?186:125)||
    s.race==='T'&&vs==='Z'&&g.opt.map!==0&&s.now>=(g.opt.map===1?158:133)||
    s.race==='P'&&vs==='Z'&&s.now>=95)
@@ -89,12 +99,13 @@ export function recover(g,s){
  const vs=g.sides[1-s.id].race
  // Zerg can support the first wave from extra hatcheries, or spend
  // the opening entirely on pressure. More exposed thirds favor pressure.
- if(g.modern&&z&&vs!=='Z'&&s.style===0&&s.consolidate===undefined)
+ if(g.ops&&z&&vs!=='Z'&&s.style===0&&s.consolidate===undefined)s.consolidate=vs==='P'||g.opt.map===0
+ else if(g.modern&&z&&vs!=='Z'&&s.style===0&&s.consolidate===undefined)
    s.consolidate=vs==='P'||s.rand()<[.50,.40,.20][g.opt.map]
  // Commit once to a forward reinforcement plan or a main-base reserve.
  // On the split canyon, keep more openers ready to reinforce the outer lane.
  if(g.modern&&p&&vs==='T'&&s.bases.length>1&&s.forwardReserve===undefined)
-   s.forwardReserve=s.rand()<[.22,.30,.44][g.opt.map]
+   s.forwardReserve=g.ops?g.opt.map!==0:s.rand()<[.22,.30,.44][g.opt.map]
  if(g.modern&&p&&(vs==='Z'||vs==='T'&&s.forwardReserve&&
      (s.defendUntil>t||s.antiArmorUntil>t||g.opt.map===2&&t>=310))){
    const b=s.bases.find(b=>b.site===s.spawnSide*7+1)
@@ -105,6 +116,10 @@ export function recover(g,s){
  const attacking=g.view(s).some(o=>!o.building&&!o.scout&&s.bases.some(b=>dist(b,o)<17))
  const room=s.cap-s.pop
  const buy=k=>s.order(k,1,false)
+ if(g.ops&&t>=95&&t<315&&!attacking&&room>=2){
+   const k=s.race==='T'&&vs==='Z'?'buggy':p?'ray':z?'mite':''
+   if(k&&(!z||!s.count('den',true))&&s.army.filter(u=>u.kind===k).length+s.active(k).length<(z?4:2))buy(k)
+ }
  if(room<=3&&s.cap<200&&!s.active('cap').length&&s.m>=100)buy('cap')
  if(s.g>450&&s.m<220)s.gasPaused=true
  if(s.g<180)s.gasPaused=false

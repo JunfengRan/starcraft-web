@@ -1,3 +1,4 @@
+import {patrol} from './control'
 import {watchRoutes} from './zerg'
 import {rooted,grow} from './creep'
 import {defend} from './defense'
@@ -257,7 +258,7 @@ export class Game {
     }
   }
   scout(s:Side,site:number,kind='worker',from=s.home.site){
-    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind)
+    let u=kind==='worker'?s.pull(from,1)[0]:s.army.find(u=>u.kind===kind&&(!this.ops||!u.guard&&!u.mode&&!u.withdraw&&!u.patrol))
     if(!u)return false
     s.detach([u]);u.group=++s.group;u.scout=true;u.ret=false
     this.assign([u],'scout',this.sites[site]);this.note(s.id,s.spec(kind).name+'侦察 · '+this.sites[site].name);return true
@@ -463,14 +464,19 @@ export class Game {
       }
     }
     if (t >= this.nextScout) {
-      this.scout(a, (this.me.spawnSide*7)+(this.legacy?(this.wave + Math.floor(t / 60)) % 3:[0,1,0,2][a.scoutIndex++%4]))
+      if(this.ops&&a.scoutIndex>0){
+        const site=this.me.spawnSide*7+[1,2,3,1][(a.scoutIndex++-1)%4]
+        for(const k of {Z:['mite'],T:['buggy','reaper','rifle'],P:['adept','ray','blade']}[a.race])
+          if(this.scout(a,site,k))break
+      }else this.scout(a, (this.me.spawnSide*7)+(this.legacy?(this.wave + Math.floor(t / 60)) % 3:[0,1,0,2][a.scoutIndex++%4]))
       this.nextScout = t + Math.round(95 - clamp(a.mmr / 130, 0, 50))
     }
     if(a.counter?.air)a.response='防空'
     else if(a.counter?.needs)a.response='反隐'
     if(this.fieldRules){
       defend(this,a,contacts)
-      army=army.filter(u=>!u.guard)
+      if(this.ops)patrol(this,a,army)
+      army=army.filter(u=>!u.guard&&!u.patrol&&!(u.withdraw>t))
     }
     if(!this.fieldRules&&a.defendUntil>t&&(this.opt.map==null||danger||army.length<18)){
       a.response='暴兵防守'
@@ -486,18 +492,27 @@ export class Game {
     // together. Committed rushes still get their planned opening attack.
     const regroup=this.me.race==='P'
     const guard=a.consolidate&&this.wave>0&&a.pop<(regroup?140:110)&&t<(regroup?565:490)
-    if(guard||this.modern&&a.race==='Z'&&this.me.race==='P'&&this.opt.map!==2&&
-       t<520&&a.pop<110&&this.wave<=1&&(a.style!==0||this.opt.map===1&&this.wave===1)){
+    if((!this.ops||army.length<4)&&(guard||this.modern&&a.race==='Z'&&this.me.race==='P'&&this.opt.map!==2&&
+       t<520&&a.pop<110&&this.wave<=1&&(a.style!==0||this.opt.map===1&&this.wave===1))){
       const site=a.bases[1]||a.home
       const defenders=army.filter(u=>!u.mode&&!u.dest&&dist(u,site)>16)
       if(defenders.length)this.assign(defenders,'attack',site)
       return
     }
     let time = Math.max(94, plan.mark + [0, -8, 24, 40][plan.style] - (a.response === '抢攻' ? 25 : 0))
+    if(this.ops&&army.length>=4&&this.lastWave>0&&t-this.lastWave<25){
+      const d=a.direction
+      const point={x:d>0?58:122,y:d>0?72:44}
+      if(!this.blocked(point.x,point.y)){
+        const reinforcements=army.filter(u=>!u.dest&&!u.mode&&near(a.home,u,24)&&D[u.kind].atk)
+        if(reinforcements.length>2)this.assign(reinforcements,'attack',point)
+      }
+    }
     let ready = army.filter(
       (x) => !['attack', 'raid', 'flank'].includes(x.order) || !x.dest || t - this.lastWave > 110,
     )
     let interval = army.length > 38 && t > 550 ? 26 : [39, 48, 62, 75][plan.style]
+    if(this.ops)interval=Math.min(interval,army.length>=15?28:42)
     if (
       t < time ||
       t - this.lastWave < interval ||

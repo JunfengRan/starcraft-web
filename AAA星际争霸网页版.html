@@ -2527,6 +2527,59 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     }
   };
 
+  // src/control.ts
+  var matchups = {
+    TT: { routes: [5, 1, 9], row: /坦克.*维京|坦克女妖/, expand: 108, unit: "tank" },
+    TZ: { routes: [2, 5, 7], row: /火车一船兵|速三火车/, expand: 82, unit: "buggy" },
+    TP: { routes: [2, 6, 7], row: /3BB针盾|枪兵坦克压制/, expand: 87, unit: "rifle" },
+    ZT: { routes: [6, 2, 5], row: /17D狗毒爆|17D提速狗/, expand: 47, unit: "mite" },
+    ZP: { routes: [1, 5, 3], row: /17D蟑螂狗|17D提速狗/, expand: 49, unit: "shell" },
+    ZZ: { routes: [6, 9, 7], row: /14D裸双|17D提速狗/, expand: 46, unit: "mite" },
+    PT: { routes: [1, 6, 5], row: /VR3BG|VCVR/, expand: 86, unit: "ray" },
+    PZ: { routes: [5, 2, 9], row: /四使徒先知|棱镜4BG/, expand: 81, unit: "adept" },
+    PP: { routes: [5, 6, 9], row: /哨兵追猎开矿|8追猎/, expand: 95, unit: "ray" }
+  };
+  function patrol(g2, s, army) {
+    const d = s.direction, t = g2.time, home = s.spawnSide * 7;
+    const attackers = army.filter((u) => !u.guard && !u.mode && !(u.withdraw > t) && !u.cargo && D[u.kind].atk);
+    if (t % 4 || t < 90 || attackers.length < 2) return;
+    const types = { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["ray", "adept"] }[s.race];
+    const team = attackers.filter((u) => u.patrol);
+    const want = Math.min(s.race === "Z" ? 5 : 4, Math.max(1, Math.floor(attackers.length * 0.28)));
+    for (const k of types) {
+      for (const u of attackers) {
+        if (team.length >= want) break;
+        if (u.kind !== k || u.patrol || u.dest && u.order !== "hold" && dist(u, s.home) > 30) continue;
+        u.patrol = true;
+        team.push(u);
+      }
+    }
+    if (!team.length) return;
+    const anchor = team[0], foes = g2.view(s), cycle = Math.floor(t / 32) % 3;
+    const lane2 = [[76, 58], [70, 33], [71, 85]][cycle];
+    let point2 = { x: d > 0 ? lane2[0] : 180 - lane2[0], y: d > 0 ? lane2[1] : 116 - lane2[1] };
+    const vulnerable = foes.find((v) => v.mining && dist(v, anchor) < 28 && !foes.some((x) => !x.mining && D[x.kind]?.atk && dist(v, x) < 12));
+    if (vulnerable) point2 = vulnerable;
+    else if (s.race === "T" && g2.me.race === "Z" && team.some((u) => u.kind === "buggy")) {
+      const tumor = foes.find((o) => o.kind === "tumor" && dist(o, anchor) < 18);
+      if (tumor) point2 = tumor;
+      else if (dist(anchor, point2) < 13 && t % 24 === 0 && !s.counter?.needs) macroCast(s, "scan", anchor);
+    }
+    if (!vulnerable && t > 220 && Math.floor(t / 32) % 4 === 1 && team.length >= 2) {
+      const targets = g2.known(s).filter((v) => v.kind === "base" && v.site !== (1 - s.spawnSide) * 7);
+      point2 = targets[0] || g2.sites[(1 - s.spawnSide) * 7 + 2];
+    }
+    if (g2.blocked(point2.x, point2.y)) {
+      const p = g2.sites[home + 5];
+      point2 = { x: p.x, y: p.y };
+    }
+    const members = team.filter((u) => !u.dest || dist(u.dest, point2) > 4);
+    if (members.length) {
+      g2.assign(members, vulnerable ? "raid" : "attack", point2);
+      g2.record("patrol", s.id, members.map((u) => u.kind), point2.x, point2.y);
+    }
+  }
+
   // src/zerg.ts
   function watchRoutes(g2, s) {
     if (s.race !== "Z" || !s.bases.length) return;
@@ -3338,10 +3391,23 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const opt = g2.opt, pair = opt.race + opt.enemy;
     const training = plans.map((_, i) => i).filter((i) => !holdout[pair].includes(i));
     const sampled = training[Math.floor(r() * training.length)];
-    const pick = opt.route ?? sampled;
+    const profile2 = !opt.priorOps && !opt.priorField && !opt.priorBalance && !opt.validation && matchups[opt.enemy + opt.race];
+    const pick = opt.route ?? (profile2 ? profile2.routes[opt.map] : sampled);
     const plan = plans[pick];
     const pool = book.filter((o) => o.pair === opt.enemy + opt.race && o.mix.length && o.stage !== "后期" && o.validation === !!opt.validation);
-    const row = pool[opt.opening ?? Math.floor(r() * pool.length)];
+    const row = opt.opening != null ? pool[opt.opening] : profile2 ? pool.find((o) => profile2.row.test(o.name)) || pool.find((o) => o.mix.includes(profile2.unit)) || pool[0] : pool[Math.floor(r() * pool.length)];
+    if (profile2 && opt.opening == null) {
+      const mix2 = [.../* @__PURE__ */ new Set([profile2.unit, ...(row?.mix || []).filter((k) => roster[opt.enemy].includes(k))])];
+      const first = profile2.expand;
+      return { pick, plan: {
+        ...plan,
+        mix: mix2,
+        row,
+        name: row?.name || plan.name,
+        mark: Math.min(plan.mark, opt.enemy === "Z" ? 175 : 220),
+        expand: [first, Math.min(plan.expand[1] || first + 145, first + 145), ...plan.expand.slice(2)]
+      } };
+    }
     if (!row) return { pick, plan };
     const mix = row.mix.filter((k) => roster[opt.enemy].includes(k));
     const rush = /一波|野|前置|rush/i.test(row.name);
@@ -3403,7 +3469,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const vs = g2.sides[1 - s.id].race;
     const fourth2 = s.bases.length === 3 && s.count("base") === 3 && (s.race === "Z" && vs === "P" && g2.opt.map !== 0 && s.workers >= 38 && s.now > 315 || s.race === "P" && vs === "Z" && g2.opt.map === 2 && s.workers >= 50 && s.now > 400);
     const transition = s.consolidate && (s.count("base") === 1 && s.workers >= 12 && s.now >= 68 || s.count("base") === 2 && s.bases.length === 2 && s.workers >= 23 && s.now >= 186) || vs === "T" && s.race !== "T" && s.count("gate", true) && (s.count("base") === 1 && s.workers >= 15 && s.now >= (s.race === "P" ? 137 : 125) || s.count("base") === 2 && s.bases.length === 2 && s.workers >= 32 && s.now > 315);
-    const natural = s.count("base") === 1 && s.workers >= 17 && (s.race === "T" && vs === "P" && s.now >= (s.style === 0 ? 186 : 125) || s.race === "T" && vs === "Z" && g2.opt.map !== 0 && s.now >= (g2.opt.map === 1 ? 158 : 133) || s.race === "P" && vs === "Z" && s.now >= 95);
+    const natural = s.count("base") === 1 && s.workers >= 17 && (g2.ops && s.race === "T" && vs !== "T" && s.count("gate") && s.now >= s.route.expand[0] || s.race === "T" && vs === "P" && s.now >= (s.style === 0 ? 186 : 125) || s.race === "T" && vs === "Z" && g2.opt.map !== 0 && s.now >= (g2.opt.map === 1 ? 158 : 133) || s.race === "P" && vs === "Z" && s.now >= 95);
     const third2 = s.bases.length === 2 && s.count("base") === 2 && (s.race === "P" && s.workers >= 32 && (vs === "Z" && s.now > 265 || vs === "T" && s.now > 295 && s.antiArmorUntil > s.now) || s.race === "T" && vs === "Z" && g2.opt.map === 2 && s.workers >= 31 && s.now > 245);
     return (transition || natural || third2 || fourth2) && !g2.view(s).some((o) => !o.building && !o.scout && s.bases.some((b) => dist(o, b) < 17));
   }
@@ -3411,10 +3477,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const z = s.race === "Z", p = s.race === "P", t = g2.time;
     if (!s.bases.length) return;
     const vs = g2.sides[1 - s.id].race;
-    if (g2.modern && z && vs !== "Z" && s.style === 0 && s.consolidate === void 0)
+    if (g2.ops && z && vs !== "Z" && s.style === 0 && s.consolidate === void 0) s.consolidate = vs === "P" || g2.opt.map === 0;
+    else if (g2.modern && z && vs !== "Z" && s.style === 0 && s.consolidate === void 0)
       s.consolidate = vs === "P" || s.rand() < [0.5, 0.4, 0.2][g2.opt.map];
     if (g2.modern && p && vs === "T" && s.bases.length > 1 && s.forwardReserve === void 0)
-      s.forwardReserve = s.rand() < [0.22, 0.3, 0.44][g2.opt.map];
+      s.forwardReserve = g2.ops ? g2.opt.map !== 0 : s.rand() < [0.22, 0.3, 0.44][g2.opt.map];
     if (g2.modern && p && (vs === "Z" || vs === "T" && s.forwardReserve && (s.defendUntil > t || s.antiArmorUntil > t || g2.opt.map === 2 && t >= 310))) {
       const b = s.bases.find((b2) => b2.site === s.spawnSide * 7 + 1);
       s.rallyPoint = b ? { x: b.x + 7 * s.direction, y: b.y } : null;
@@ -3424,6 +3491,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const attacking = g2.view(s).some((o) => !o.building && !o.scout && s.bases.some((b) => dist(b, o) < 17));
     const room2 = s.cap - s.pop;
     const buy = (k) => s.order(k, 1, false);
+    if (g2.ops && t >= 95 && t < 315 && !attacking && room2 >= 2) {
+      const k = s.race === "T" && vs === "Z" ? "buggy" : p ? "ray" : z ? "mite" : "";
+      if (k && (!z || !s.count("den", true)) && s.army.filter((u) => u.kind === k).length + s.active(k).length < (z ? 4 : 2)) buy(k);
+    }
     if (room2 <= 3 && s.cap < 200 && !s.active("cap").length && s.m >= 100) buy("cap");
     if (s.g > 450 && s.m < 220) s.gasPaused = true;
     if (s.g < 180) s.gasPaused = false;
@@ -9711,7 +9782,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
     }
     scout(s, site, kind = "worker", from = s.home.site) {
-      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind);
+      let u = kind === "worker" ? s.pull(from, 1)[0] : s.army.find((u2) => u2.kind === kind && (!this.ops || !u2.guard && !u2.mode && !u2.withdraw && !u2.patrol));
       if (!u) return false;
       s.detach([u]);
       u.group = ++s.group;
@@ -9956,20 +10027,25 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           a.response = danger ? "守矿" : seen.some((o) => ["shrine", "dark", "banshee", "lurker", "lurkerDen"].includes(o.kind)) ? "反隐" : seen.some((x) => x.air && t - x.at < 90 || ["sky", "vs"].includes(x.kind)) ? "防空" : seen.filter((x) => x.kind === "base").length >= 3 ? "抢攻" : "";
           if (danger) a.lastThreat = t;
           if (!this.fieldRules && danger && army.length) {
-            const patrol = army.filter((u) => !u.dest || near(u, a.home, 55)).sort((x, y) => dist(x, danger) - dist(y, danger));
-            this.assign(patrol.slice(0, contacts.length + 4), "attack", danger);
+            const patrol2 = army.filter((u) => !u.dest || near(u, a.home, 55)).sort((x, y) => dist(x, danger) - dist(y, danger));
+            this.assign(patrol2.slice(0, contacts.length + 4), "attack", danger);
           }
         }
       }
       if (t >= this.nextScout) {
-        this.scout(a, this.me.spawnSide * 7 + (this.legacy ? (this.wave + Math.floor(t / 60)) % 3 : [0, 1, 0, 2][a.scoutIndex++ % 4]));
+        if (this.ops && a.scoutIndex > 0) {
+          const site = this.me.spawnSide * 7 + [1, 2, 3, 1][(a.scoutIndex++ - 1) % 4];
+          for (const k of { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["adept", "ray", "blade"] }[a.race])
+            if (this.scout(a, site, k)) break;
+        } else this.scout(a, this.me.spawnSide * 7 + (this.legacy ? (this.wave + Math.floor(t / 60)) % 3 : [0, 1, 0, 2][a.scoutIndex++ % 4]));
         this.nextScout = t + Math.round(95 - clamp(a.mmr / 130, 0, 50));
       }
       if (a.counter?.air) a.response = "防空";
       else if (a.counter?.needs) a.response = "反隐";
       if (this.fieldRules) {
         defend(this, a, contacts);
-        army = army.filter((u) => !u.guard);
+        if (this.ops) patrol(this, a, army);
+        army = army.filter((u) => !u.guard && !u.patrol && !(u.withdraw > t));
       }
       if (!this.fieldRules && a.defendUntil > t && (this.opt.map == null || danger || army.length < 18)) {
         a.response = "暴兵防守";
@@ -9983,17 +10059,26 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       else if (a.response === "暴兵防守") a.response = "";
       const regroup = this.me.race === "P";
       const guard = a.consolidate && this.wave > 0 && a.pop < (regroup ? 140 : 110) && t < (regroup ? 565 : 490);
-      if (guard || this.modern && a.race === "Z" && this.me.race === "P" && this.opt.map !== 2 && t < 520 && a.pop < 110 && this.wave <= 1 && (a.style !== 0 || this.opt.map === 1 && this.wave === 1)) {
+      if ((!this.ops || army.length < 4) && (guard || this.modern && a.race === "Z" && this.me.race === "P" && this.opt.map !== 2 && t < 520 && a.pop < 110 && this.wave <= 1 && (a.style !== 0 || this.opt.map === 1 && this.wave === 1))) {
         const site = a.bases[1] || a.home;
         const defenders = army.filter((u) => !u.mode && !u.dest && dist(u, site) > 16);
         if (defenders.length) this.assign(defenders, "attack", site);
         return;
       }
       let time = Math.max(94, plan.mark + [0, -8, 24, 40][plan.style] - (a.response === "抢攻" ? 25 : 0));
+      if (this.ops && army.length >= 4 && this.lastWave > 0 && t - this.lastWave < 25) {
+        const d = a.direction;
+        const point2 = { x: d > 0 ? 58 : 122, y: d > 0 ? 72 : 44 };
+        if (!this.blocked(point2.x, point2.y)) {
+          const reinforcements = army.filter((u) => !u.dest && !u.mode && near(a.home, u, 24) && D[u.kind].atk);
+          if (reinforcements.length > 2) this.assign(reinforcements, "attack", point2);
+        }
+      }
       let ready = army.filter(
         (x) => !["attack", "raid", "flank"].includes(x.order) || !x.dest || t - this.lastWave > 110
       );
       let interval = army.length > 38 && t > 550 ? 26 : [39, 48, 62, 75][plan.style];
+      if (this.ops) interval = Math.min(interval, army.length >= 15 ? 28 : 42);
       if (t < time || t - this.lastWave < interval || !this.fieldRules && danger && t - this.lastWave < 100 || ready.length < (t > 450 ? 2 : [5, 4, 7, 8][plan.style]) && t - this.lastWave < 120)
         return;
       if (!ready.length) return;
