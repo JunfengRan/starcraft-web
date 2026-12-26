@@ -559,7 +559,12 @@ export class Side {
  if(b&&(this.boosted>this.now||b.boostUntil>this.now))j.end-=.05
  if(j.end>this.now+.00001)return true
  const k=j.k,d=this.spec(k)
- if(evolve[k]){b.stage=k;b.evolving='';b.hp+=d.hp-b.max;b.max=d.hp}
+ if(evolve[k]){
+   b.stage=k;b.evolving=''
+   // Raising the hit-point ceiling must not repair a damaged structure.
+   if(!this.game.formation||b.hp>=b.max-1e-7)b.hp+=d.hp-b.max
+   b.max=d.hp
+ }
  else if(d.levels){
  this.levels[k]=(this.levels[k]||0)+1
  if(k==='hooks')this.units.filter(u=>u.kind==='bomb').forEach(u=>{u.max+=5;u.hp+=5})

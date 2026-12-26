@@ -9789,7 +9789,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         if (evolve[k]) {
           b.stage = k;
           b.evolving = "";
-          b.hp += d.hp - b.max;
+          if (!this.game.formation || b.hp >= b.max - 1e-7) b.hp += d.hp - b.max;
           b.max = d.hp;
         } else if (d.levels) {
           this.levels[k] = (this.levels[k] || 0) + 1;
@@ -10282,6 +10282,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       } finally {
         this.seat(old);
       }
+    }
+    get formation() {
+      return this.strategic && !this.opt.priorFormation;
     }
     get strategic() {
       return this.ops && !this.opt.priorStrategy;
@@ -11315,7 +11318,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   };
 
   // src/replay.ts
-  var VERSION = "rift-3.6";
+  var VERSION = "rift-3.7";
+  var STRATEGY = "rift-3.6";
   var OPS = "rift-3.5";
   var FIELD = "rift-3.4";
   var ORDERS = "rift-3.3";
@@ -11335,20 +11339,20 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const check2 = (ok) => {
       if (!ok) throw Error("录像不兼容或已损坏");
     };
-    check2([VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1, PREVIOUS, PRIOR, LEGACY].includes(a?.version) && o && ["P", "T", "Z"].includes(o.race) && ["P", "T", "Z"].includes(o.enemy) && integer(o.style, 3) && integer(o.seed) && Number.isFinite(o.mmr) && integer(o.n) && o.n > 0 && integer(o.route, 9) && routes_default[o.race + o.enemy]?.[o.route] && integer(a.steps, 12e3) && (o.bot === void 0 || Number.isFinite(o.bot)) && integer(a.stamp, 9e15));
-    check2(o.assist === void 0 || [VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && typeof o.assist === "boolean");
+    check2([VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1, PREVIOUS, PRIOR, LEGACY].includes(a?.version) && o && ["P", "T", "Z"].includes(o.race) && ["P", "T", "Z"].includes(o.enemy) && integer(o.style, 3) && integer(o.seed) && Number.isFinite(o.mmr) && integer(o.n) && o.n > 0 && integer(o.route, 9) && routes_default[o.race + o.enemy]?.[o.route] && integer(a.steps, 12e3) && (o.bot === void 0 || Number.isFinite(o.bot)) && integer(a.stamp, 9e15));
+    check2(o.assist === void 0 || [VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && typeof o.assist === "boolean");
     check2(Array.isArray(a.commands) && a.commands.length <= 5e4 && Array.isArray(a.battles) && a.battles.every((n) => integer(n, a.steps)));
     check2(Array.isArray(a.summary) && [0, 1, 2].includes(a.summary[0]));
     check2(o.map === void 0 || integer(o.map, 2));
     check2(a.seat === void 0 || integer(a.seat, o.peer ? 1 : 0));
     check2(o.workers === void 0 || typeof o.workers === "boolean");
-    if (o.peer) check2([VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(a.version) && integer(o.peer.style, 3) && integer(o.peer.n) && Number.isFinite(o.bot) && typeof o.peer.workers === "boolean" && typeof o.peer.assist === "boolean");
+    if (o.peer) check2([VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(a.version) && integer(o.peer.style, 3) && integer(o.peer.n) && Number.isFinite(o.bot) && typeof o.peer.workers === "boolean" && typeof o.peer.assist === "boolean");
     if (o.sparring) {
       const left = o.sparring;
-      check2(!o.peer && o.map != null && [VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(a.version) && integer(left.seed, 4294967295) && (left.route == null || integer(left.route, 9)) && (left.opening == null || integer(left.opening, 500)) && !o.assist && a.commands.length === 0);
+      check2(!o.peer && o.map != null && [VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(a.version) && integer(left.seed, 4294967295) && (left.route == null || integer(left.route, 9)) && (left.opening == null || integer(left.opening, 500)) && !o.assist && a.commands.length === 0);
     }
     const keys2 = /* @__PURE__ */ new Set([...buildings(o.race), ...units(o.race), ...upgrades[o.race]]);
-    const pad = a.version === VERSION ? skyMargin : 0;
+    const pad = [VERSION, STRATEGY].includes(a.version) ? skyMargin : 0;
     let last2 = 0;
     for (let [t, c, b, seat = 0] of a.commands) {
       check2(integer(seat, o.peer ? 1 : 0));
@@ -11361,12 +11365,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (b.site != null) check2(integer(b.site, 13));
       if (b.from != null) check2(integer(b.from, 13));
       if (b.point) check2(Number.isFinite(b.point.x) && Number.isFinite(b.point.y) && b.point.x >= -pad && b.point.x <= 180 + pad && b.point.y >= -pad && b.point.y <= 116 + pad);
-      if (["liftOff", "fly", "land"].includes(c)) check2([VERSION, OPS, FIELD].includes(a.version) && race2 === "T" && b.ids?.length === 1 && (c === "liftOff" || b.point));
+      if (["liftOff", "fly", "land"].includes(c)) check2([VERSION, STRATEGY, OPS, FIELD].includes(a.version) && race2 === "T" && b.ids?.length === 1 && (c === "liftOff" || b.point));
       if (c === "lens") check2(b.point && Number.isFinite(b.zoom) && b.zoom >= 0.7 && b.zoom <= 7);
       if (c === "ability" && a.version !== LEGACY) check2(b.point && macroSkills[race2].some((x) => x[0] === b.k));
       if (c === "skill") check2(Object.hasOwn(skills, b.k));
-      if (b.shift != null) check2(typeof b.shift === "boolean" && [VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && ["order", "skill"].includes(c));
-      if (c === "order") check2([VERSION, OPS, FIELD, ORDERS].includes(a.version) && b.k === "stop" || ["scout", "attack", "move", "hold", "back", "push", "flank", "kite", "focus", "mine", "raid"].includes(b.k));
+      if (b.shift != null) check2(typeof b.shift === "boolean" && [VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && ["order", "skill"].includes(c));
+      if (c === "order") check2([VERSION, STRATEGY, OPS, FIELD, ORDERS].includes(a.version) && b.k === "stop" || ["scout", "attack", "move", "hold", "back", "push", "flank", "kite", "focus", "mine", "raid"].includes(b.k));
       if (["buy", "minus", "scout"].includes(c)) check2(allowed2.has(b.k));
       if (["scout", "rally", "pull"].includes(c)) check2(integer(b.site, 13));
       if (c === "pull") check2(integer(b.n, 500));
@@ -11389,7 +11393,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       __publicField(this, "lens", null);
       __publicField(this, "cache", /* @__PURE__ */ new Map());
       validate(data);
-      this.g = new Game({ ...data.opt, priorStrategy: data.version !== VERSION, priorOps: ![VERSION, OPS].includes(data.version), priorField: ![VERSION, OPS, FIELD].includes(data.version), priorOrders: ![VERSION, OPS, FIELD, ORDERS].includes(data.version), previousTerrain: ![VERSION, OPS, FIELD, ORDERS, PREVIEW].includes(data.version), priorBalance: ![VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(data.version), classic: ![VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(data.version) }, data.version === LEGACY, [LEGACY, PRIOR].includes(data.version), ![VERSION, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(data.version));
+      this.g = new Game({ ...data.opt, priorFormation: data.version !== VERSION, priorStrategy: ![VERSION, STRATEGY].includes(data.version), priorOps: ![VERSION, STRATEGY, OPS].includes(data.version), priorField: ![VERSION, STRATEGY, OPS, FIELD].includes(data.version), priorOrders: ![VERSION, STRATEGY, OPS, FIELD, ORDERS].includes(data.version), previousTerrain: ![VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW].includes(data.version), priorBalance: ![VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(data.version), classic: ![VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(data.version) }, data.version === LEGACY, [LEGACY, PRIOR].includes(data.version), ![VERSION, STRATEGY, OPS, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(data.version));
       this.g.playback = true;
       this.g.quiet = true;
       this.g.seat(data.seat ?? 0);
@@ -12488,7 +12492,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
 
   // src/link.ts
-  var protocol = "outpost-3d.6";
+  var protocol = "outpost-3d.7";
   var encode = (o) => btoa(JSON.stringify(o));
   function check(p) {
     if (!p || !["P", "T", "Z"].includes(p.race) || ![0, 1, 2, 3].includes(p.style) || !Number.isSafeInteger(p.n) || p.n < 1 || !Number.isFinite(p.mmr) || typeof p.assist !== "boolean" || typeof p.workers !== "boolean") throw Error("玩家参数不兼容");
@@ -13239,11 +13243,17 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (!b.air) return btn("liftOff", "起飞", "", !!reason, reason || "脱离挂件，暂停生产");
     return btn("arm fly", "飞行移动", armed === "fly" ? "on" : "") + btn("arm land", "降落", armed === "land" ? "on" : "") + (b.landing && b.dest && dist(b, b.dest) < 0.02 ? "<small>等待降落区域清空</small>" : "");
   }
+  function constructionState(list) {
+    const b = list[0];
+    if (list.length !== 1 || !b.building) return "";
+    if (b.evolving) return " · 升级中";
+    return b.done ? " · 已完工" : " · 建造中 " + Math.max(0, Math.ceil(b.end - g.time)) + " 秒";
+  }
   function inspection() {
     const s = g.sides[inspected[0].owner];
     const hp = sum(inspected, (u) => u.hp + u.shield);
     const max = sum(inspected, (u) => u.max + u.maxShield);
-    return '<div class="line"><b>' + (s !== g.me ? "对手" : "已选") + " · " + inspected.length + "</b>" + btn("dismiss", "关闭 ×", "plain") + '</div><div class="members">' + summary(inspected, s) + "</div>生命与护盾　" + Math.ceil(hp) + " / " + max + (s !== g.me || g.front ? "" : '<div class="tools">' + flightButtons(s) + (race === "T" && inspected.length === 2 ? btn("swap", "交换挂件", "", !s.swap(sourceIds()), s.swap(sourceIds()) || "选择两座空闲的生产建筑，至少一侧有已完成挂件") : "") + (race === "T" && inspected.some((b) => b.kind === "cap") ? btn("depot", "升降补给站") : "") + categories.map((c, i) => btn("tab " + i, c)).join("") + "</div>");
+    return '<div class="line"><b>' + (s !== g.me ? "对手" : "已选") + " · " + inspected.length + "</b>" + btn("dismiss", "关闭 ×", "plain") + '</div><div class="members">' + summary(inspected, s) + "</div>生命与护盾　" + Math.ceil(hp) + " / " + max + constructionState(inspected) + (s !== g.me || g.front ? "" : '<div class="tools">' + flightButtons(s) + (race === "T" && inspected.length === 2 ? btn("swap", "交换挂件", "", !s.swap(sourceIds()), s.swap(sourceIds()) || "选择两座空闲的生产建筑，至少一侧有已完成挂件") : "") + (race === "T" && inspected.some((b) => b.kind === "cap") ? btn("depot", "升降补给站") : "") + categories.map((c, i) => btn("tab " + i, c)).join("") + "</div>");
   }
   function choose(team, toggle = false) {
     if (el("commands")) el("commands").scrollTop = 0;
@@ -13397,7 +13407,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       const status = list.length > 1 ? list.length + " 个" : s.spec(b.stage || b.kind).name;
       const timer2 = b.injectAt > g.time ? " · 注卵 " + Math.ceil(b.injectAt - g.time) + " 秒" : "";
       const jobs = list.length === 1 && b.building ? s.jobs.filter((j) => j.src === b.id).map((j) => s.spec(j.k).name + " " + Math.ceil(j.end - g.time) + " 秒").join(" ") : "";
-      return '<div class="reviewSide"><strong class="' + (s.id === 0 ? "mint" : "hot") + '">' + status + "</strong>　生命与护盾 " + Math.ceil(hp) + "/" + max + timer2 + '<div class="members">' + summary(list, s) + " " + jobs + "</div></div>";
+      return '<div class="reviewSide"><strong class="' + (s.id === 0 ? "mint" : "hot") + '">' + status + "</strong>　生命与护盾 " + Math.ceil(hp) + "/" + max + constructionState(list) + timer2 + '<div class="members">' + summary(list, s) + " " + jobs + "</div></div>";
     }).join("");
   }
   function replayStats() {

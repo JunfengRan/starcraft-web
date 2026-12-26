@@ -64,3 +64,23 @@ const {allowed}=await import('../dist/link.mjs')
  assert(lift(add('port',22.5,104.5)))
 }
 console.log('起降、占位检查、挂件脱离与重新连接、联机及回放通过')
+// A completed building must retain every point of damage, even when a morph ends.
+for(const race of 'TZP'){
+ const g=new Game({race,enemy:'T',style:1,n:1,map:0,seed:46,mmr:6000})
+ const s=g.me,b=s.newBuilding('gate',0,false,{x:20,y:91})
+ while(!b.done){g.step++;s.tick()}
+ g.damage(b,(b.shield||0)+65,g.ai.home)
+ const hp=b.hp
+ for(let i=0;i<200;i++){g.step++;s.tick();g.act(s,[],[])}
+ assert.equal(b.hp,hp)
+ if(race==='Z'){
+   s.m=s.g=1000
+   assert(s.order('lair'))
+   g.damage(s.home,180,g.ai.home)
+   const damaged=s.home.hp
+   for(let i=0;i<600;i++){g.step++;s.tick()}
+   assert.equal(s.home.stage,'lair')
+   assert.equal(s.home.hp,damaged)
+   assert.equal(s.home.max,2000)
+ }
+}

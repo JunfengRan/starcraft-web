@@ -1,7 +1,8 @@
 import {skyMargin,resetGrid} from './terrain'
 import {macroSkills} from './macro'
 import {Game,routes,cost,skills,labels,rng,buildings,units,upgrades,sites} from './engine'
-export const VERSION='rift-3.6'
+export const VERSION='rift-3.7'
+const STRATEGY='rift-3.6'
 const OPS='rift-3.5'
 const FIELD='rift-3.4'
 const ORDERS='rift-3.3'
@@ -15,22 +16,22 @@ export function validate(a){
  const o=a?.opt
  const integer=(x,max=10000000000)=>Number.isSafeInteger(x)&&x>=0&&x<=max
  const check=(ok)=>{if(!ok)throw Error('录像不兼容或已损坏')}
- check([VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1,PREVIOUS,PRIOR,LEGACY].includes(a?.version)&&o&&['P','T','Z'].includes(o.race)&&['P','T','Z'].includes(o.enemy)&&integer(o.style,3)&&integer(o.seed)&&Number.isFinite(o.mmr)&&integer(o.n)&&o.n>0&&integer(o.route,9)&&routes[o.race+o.enemy]?.[o.route]&&integer(a.steps,12000)&&(o.bot===undefined||Number.isFinite(o.bot))&&integer(a.stamp,9e15))
- check(o.assist===undefined||[VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(a.version)&&typeof o.assist==='boolean')
+ check([VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1,PREVIOUS,PRIOR,LEGACY].includes(a?.version)&&o&&['P','T','Z'].includes(o.race)&&['P','T','Z'].includes(o.enemy)&&integer(o.style,3)&&integer(o.seed)&&Number.isFinite(o.mmr)&&integer(o.n)&&o.n>0&&integer(o.route,9)&&routes[o.race+o.enemy]?.[o.route]&&integer(a.steps,12000)&&(o.bot===undefined||Number.isFinite(o.bot))&&integer(a.stamp,9e15))
+ check(o.assist===undefined||[VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(a.version)&&typeof o.assist==='boolean')
  check(Array.isArray(a.commands)&&a.commands.length<=50000&&Array.isArray(a.battles)&&a.battles.every(n=>integer(n,a.steps)))
  check(Array.isArray(a.summary)&&[0,1,2].includes(a.summary[0]))
  check(o.map===undefined||integer(o.map,2))
  check(a.seat===undefined||integer(a.seat,o.peer?1:0))
  check(o.workers===undefined||typeof o.workers==='boolean')
- if(o.peer)check([VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY].includes(a.version)&&integer(o.peer.style,3)&&integer(o.peer.n)&&Number.isFinite(o.bot)&&typeof o.peer.workers==='boolean'&&typeof o.peer.assist==='boolean')
+ if(o.peer)check([VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY].includes(a.version)&&integer(o.peer.style,3)&&integer(o.peer.n)&&Number.isFinite(o.bot)&&typeof o.peer.workers==='boolean'&&typeof o.peer.assist==='boolean')
  if(o.sparring){
    const left=o.sparring
-   check(!o.peer&&o.map!=null&&[VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS].includes(a.version)&&integer(left.seed,4294967295)&&
+   check(!o.peer&&o.map!=null&&[VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS].includes(a.version)&&integer(left.seed,4294967295)&&
      (left.route==null||integer(left.route,9))&&(left.opening==null||integer(left.opening,500))&&
      !o.assist&&a.commands.length===0)
  }
  const keys=new Set([...buildings(o.race),...units(o.race),...upgrades[o.race]])
- const pad=a.version===VERSION?skyMargin:0
+ const pad=[VERSION,STRATEGY].includes(a.version)?skyMargin:0
  let last=0
  for(let [t,c,b,seat=0] of a.commands){
  check(integer(seat,o.peer?1:0))
@@ -43,12 +44,12 @@ export function validate(a){
  if(b.site!=null)check(integer(b.site,13))
  if(b.from!=null)check(integer(b.from,13))
  if(b.point)check(Number.isFinite(b.point.x)&&Number.isFinite(b.point.y)&&b.point.x>=-pad&&b.point.x<=180+pad&&b.point.y>=-pad&&b.point.y<=116+pad)
- if(['liftOff','fly','land'].includes(c))check([VERSION,OPS,FIELD].includes(a.version)&&race==='T'&&b.ids?.length===1&&(c==='liftOff'||b.point))
+ if(['liftOff','fly','land'].includes(c))check([VERSION,STRATEGY,OPS,FIELD].includes(a.version)&&race==='T'&&b.ids?.length===1&&(c==='liftOff'||b.point))
  if(c==='lens')check(b.point&&Number.isFinite(b.zoom)&&b.zoom>=.7&&b.zoom<=7)
  if(c==='ability'&&a.version!==LEGACY)check(b.point&&macroSkills[race].some(x=>x[0]===b.k))
  if(c==='skill')check(Object.hasOwn(skills,b.k))
- if(b.shift!=null)check(typeof b.shift==='boolean'&&[VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(a.version)&&['order','skill'].includes(c))
- if(c==='order')check(([VERSION,OPS,FIELD,ORDERS].includes(a.version)&&b.k==='stop')||['scout','attack','move','hold','back','push','flank','kite','focus','mine','raid'].includes(b.k))
+ if(b.shift!=null)check(typeof b.shift==='boolean'&&[VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(a.version)&&['order','skill'].includes(c))
+ if(c==='order')check(([VERSION,STRATEGY,OPS,FIELD,ORDERS].includes(a.version)&&b.k==='stop')||['scout','attack','move','hold','back','push','flank','kite','focus','mine','raid'].includes(b.k))
  if(['buy','minus','scout'].includes(c))check(allowed.has(b.k))
  if(['scout','rally','pull'].includes(c))check(integer(b.site,13))
  if(c==='pull')check(integer(b.n,500))
@@ -68,7 +69,7 @@ export class Viewer {
  g:Game; index=0; lens:any=null; cache=new Map<number,any>()
  constructor(public data:any){
  validate(data)
- this.g=new Game({...data.opt,priorStrategy:data.version!==VERSION,priorOps:![VERSION,OPS].includes(data.version),priorField:![VERSION,OPS,FIELD].includes(data.version),priorOrders:![VERSION,OPS,FIELD,ORDERS].includes(data.version),previousTerrain:![VERSION,OPS,FIELD,ORDERS,PREVIEW].includes(data.version),priorBalance:![VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS].includes(data.version),classic:![VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY].includes(data.version)},data.version===LEGACY,[LEGACY,PRIOR].includes(data.version),![VERSION,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(data.version));this.g.playback=true;this.g.quiet=true
+ this.g=new Game({...data.opt,priorFormation:data.version!==VERSION,priorStrategy:![VERSION,STRATEGY].includes(data.version),priorOps:![VERSION,STRATEGY,OPS].includes(data.version),priorField:![VERSION,STRATEGY,OPS,FIELD].includes(data.version),priorOrders:![VERSION,STRATEGY,OPS,FIELD,ORDERS].includes(data.version),previousTerrain:![VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW].includes(data.version),priorBalance:![VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS].includes(data.version),classic:![VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY].includes(data.version)},data.version===LEGACY,[LEGACY,PRIOR].includes(data.version),![VERSION,STRATEGY,OPS,FIELD,ORDERS,PREVIEW,OLD_MAPS,EARLY,V1].includes(data.version));this.g.playback=true;this.g.quiet=true
  this.g.seat(data.seat??0)
  this.read();this.save()
  }

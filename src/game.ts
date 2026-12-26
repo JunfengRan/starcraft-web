@@ -493,11 +493,17 @@ function flightButtons(s){
  return btn('arm fly','飞行移动',armed==='fly'?'on':'')+btn('arm land','降落',armed==='land'?'on':'')+
    (b.landing&&b.dest&&dist(b,b.dest)<.02?'<small>等待降落区域清空</small>':'')
 }
+function constructionState(list){
+ const b=list[0]
+ if(list.length!==1||!b.building)return ''
+ if(b.evolving)return ' · 升级中'
+ return b.done?' · 已完工':' · 建造中 '+Math.max(0,Math.ceil(b.end-g.time))+' 秒'
+}
 function inspection(){
  const s=g.sides[inspected[0].owner]
  const hp=sum(inspected,u=>u.hp+u.shield)
  const max=sum(inspected,u=>u.max+u.maxShield)
- return '<div class="line"><b>'+(s!==g.me?'对手':'已选')+' · '+inspected.length+'</b>'+btn('dismiss','关闭 ×','plain')+'</div><div class="members">'+summary(inspected,s)+'</div>生命与护盾　'+Math.ceil(hp)+' / '+max+
+ return '<div class="line"><b>'+(s!==g.me?'对手':'已选')+' · '+inspected.length+'</b>'+btn('dismiss','关闭 ×','plain')+'</div><div class="members">'+summary(inspected,s)+'</div>生命与护盾　'+Math.ceil(hp)+' / '+max+constructionState(inspected)+
    (s!==g.me||g.front?'':'<div class="tools">'+flightButtons(s)+(race==='T'&&inspected.length===2?btn('swap','交换挂件','',!s.swap(sourceIds()),s.swap(sourceIds())||'选择两座空闲的生产建筑，至少一侧有已完成挂件'):'')+(race==='T'&&inspected.some(b=>b.kind==='cap')?btn('depot','升降补给站'):'')+categories.map((c,i)=>btn('tab '+i,c)).join('')+'</div>')
 }
 function choose(team,toggle=false){
@@ -646,7 +652,7 @@ function replayDetails(){
    const status=list.length>1?list.length+' 个':s.spec(b.stage||b.kind).name
    const timer=b.injectAt>g.time?' · 注卵 '+Math.ceil(b.injectAt-g.time)+' 秒':''
    const jobs=list.length===1&&b.building?s.jobs.filter(j=>j.src===b.id).map(j=>s.spec(j.k).name+' '+Math.ceil(j.end-g.time)+' 秒').join(' '):''
-   return '<div class="reviewSide"><strong class="'+(s.id===0?'mint':'hot')+'">'+status+'</strong>　生命与护盾 '+Math.ceil(hp)+'/'+max+timer+
+   return '<div class="reviewSide"><strong class="'+(s.id===0?'mint':'hot')+'">'+status+'</strong>　生命与护盾 '+Math.ceil(hp)+'/'+max+constructionState(list)+timer+
      '<div class="members">'+summary(list,s)+' '+jobs+'</div></div>'
  }).join('')
 }
