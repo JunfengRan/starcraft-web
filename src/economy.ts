@@ -540,7 +540,12 @@ export class Side {
  if(this.game.modern){
    // AI may choose targets itself, but must pay the same energy and respect range.
    if(this.race==='Z'){
-     for(const b of this.bases)if(!macroCast(this,'inject',b))return true
+     let acted=false
+     for(const b of this.bases)if(!macroCast(this,'inject',b)){
+       if(!this.game.ops)return true
+       acted=true
+     }
+     if(this.game.ops)return acted
    }else if(this.race==='T'){
      const orbital=this.bases.find(b=>b.stage==='orbital'&&b.energy>=(this.counter?.needs?100:50))
      const mine=this.bases.find(b=>b.stock>0)

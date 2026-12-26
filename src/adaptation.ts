@@ -112,16 +112,32 @@ export function recover(g,s){
     (!z||t>55||count<15)&&(!z||count<26||s.m>130||g.modern&&count<48&&(vs==='T'&&s.style===0||vs==='P'&&(g.opt.map!==2||s.consolidate)))&&
     (z||p||vs==='Z'||g.modern&&vs==='P'||s.workers<16)&&s.active('worker').length<s.bases.length)
     buy('worker')
- if(g.modern&&z&&vs==='P'&&t>=105&&t%5===0){
+ if(g.modern&&z&&(g.ops||vs==='P')&&t>=85&&t%5===0){
    // One queen per mineral line. Keep the nearest available queen within
    // injection range and avoid draining the army budget while under attack.
    const queens=s.army.filter(u=>u.kind==='queen')
    for(const b of s.bases){
      queens.sort((a,c)=>dist(a,b)-dist(c,b))
      const q=queens.shift()
-     if(q&&!q.guard&&dist(q,b)>8)g.assign([q],'attack',b)
+     if(!q||q.guard||q.expedition)continue
+     if(dist(q,b)>8){g.assign([q],g.ops?'move':'attack',b);continue}
+     if(g.ops&&q.energy>=25){
+       // Seed a lane once per mineral line. First injection has priority.
+       if(!b.injectAt&&!b.seedReady){
+         if(!macroCast(s,'inject',b,[q.id]))b.seedReady=true
+         continue
+       }
+       const nodes=s.buildings.filter(v=>v.kind==='tumor'&&dist(v,b)<13)
+       if(nodes.length<2&&!attacking){
+         for(const [x,y] of [[8,0],[6,-6],[6,6],[-3,-6]]){
+           const p={x:b.x+s.direction*x,y:b.y+s.direction*y}
+           if(dist(p,q)>10||nodes.some(v=>dist(v,p)<6))continue
+           if(!macroCast(s,'creep',p,[q.id]))break
+         }
+       }
+     }
    }
-   if(!attacking&&s.workers>=18&&s.total.filter(u=>u.kind==='queen').length+s.active('queen').length<s.bases.length)
+   if(!attacking&&s.workers>=18&&s.total.filter(u=>u.kind==='queen').length+s.active('queen').length<s.bases.length+(g.ops&&s.workers>28?1:0))
      buy('queen')
    if(!attacking&&s.bases.length>=3&&s.workers>=36&&s.count('gas')<6)buy('gas')
  }

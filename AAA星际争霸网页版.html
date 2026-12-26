@@ -1467,6 +1467,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   function build(k, name, m, g2, t, req = "", hp = 500, shield = 0) {
     D[k] = { k, name, m, g: g2, t, req, hp, shield, armor: 1 };
   }
+  build("tumor", "菌毯肿瘤", 0, 0, 0, "", 50);
   build("base", "指挥中心", 400, 0, 71, "", 1500);
   build("cap", "补给站", 100, 0, 21, "", 400);
   build("gas", "精炼厂", 75, 0, 21, "", 500);
@@ -1664,6 +1665,76 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     raid: "优先攻击农民"
   };
 
+  // src/creep.ts
+  var cache = /* @__PURE__ */ new WeakMap();
+  function creepField(s) {
+    const g2 = s.game, roots = [], prev = cache.get(s);
+    if (prev && prev.step === g2.step && prev.epoch === g2.epoch && prev.buildings === s.buildings) return prev;
+    for (const b of s.buildings) {
+      if (b.dead || !b.done) continue;
+      if (b.kind === "base") roots.push([b.x, b.y, 16]);
+      if (b.kind === "tumor") roots.push([b.x, b.y, Math.min(11, 2 + Math.floor((s.now - b.start) / 1.5))]);
+    }
+    for (const z of g2.zones) if (z.owner === s.id && z.type === "wither" && z.until > s.now)
+      roots.push([z.x, z.y, Math.ceil(z.r * (z.until - s.now) / 12)]);
+    const key2 = roots.join(";");
+    if (prev?.key === key2) {
+      Object.assign(prev, { step: g2.step, epoch: g2.epoch, buildings: s.buildings });
+      return prev;
+    }
+    const cells = new Uint8Array(180 * 116), tiles2 = [];
+    for (const [x, y, r] of roots) {
+      const start2 = Math.floor(y) * 180 + Math.floor(x);
+      const queue = [start2], seen = new Set(queue);
+      for (let j = 0; j < queue.length; j++) {
+        const i = queue[j], a = i % 180, b = Math.floor(i / 180);
+        if (!cells[i]) {
+          cells[i] = 1;
+          tiles2.push(i);
+        }
+        for (const n of [i - 1, i + 1, i - 180, i + 180]) {
+          if (seen.has(n) || n < 0 || n >= cells.length) continue;
+          seen.add(n);
+          const X = n % 180 + 0.5, Y = Math.floor(n / 180) + 0.5;
+          if (Math.abs(X - a) > 2 || (X - x) ** 2 + (Y - y) ** 2 > r * r || g2.blocked(X, Y)) continue;
+          queue.push(n);
+        }
+      }
+    }
+    const field = { key: key2, cells, tiles: tiles2, step: g2.step, epoch: g2.epoch, buildings: s.buildings };
+    cache.set(s, field);
+    return field;
+  }
+  function rooted(s, p) {
+    return !!creepField(s).cells[Math.floor(p.x) + Math.floor(p.y) * 180];
+  }
+  function seedTumor(s, p) {
+    const site = [...s.game.sites].sort((a, b2) => dist(a, p) - dist(b2, p))[0];
+    const b = s.newBuilding("tumor", site.id, true, p);
+    Object.assign(b, { buried: true, r: 0.52, spreadAt: s.now + 15 });
+    s.game.record("creep", s.id, b.id, p.x, p.y);
+  }
+  function grow(s) {
+    if (s.race !== "Z") return;
+    const nodes = s.buildings.filter((b) => b.kind === "tumor" && !b.dead);
+    if (nodes.length >= 22) return;
+    for (const b of nodes) {
+      if (b.spreadAt > s.now || b.spent) continue;
+      const d = s.direction;
+      const offsets = [[9, -4], [9, 0], [8, -6], [8, 6], [5, -8], [2, -9], [5, 8], [-3, -9]];
+      for (const [dx, dy] of offsets) {
+        const p = { x: b.x + d * dx, y: b.y + d * dy };
+        if (p.x < 3 || p.y < 3 || p.x > 177 || p.y > 113 || (p.x - 90) * d > 7 || !rooted(s, p)) continue;
+        if (s.buildings.some((v) => dist(v, p) < (v.kind === "tumor" ? 7 : v.r + 1))) continue;
+        if (s.bases.some((v) => dist(v, p) < 12)) continue;
+        b.spent = true;
+        seedTumor(s, p);
+        return;
+      }
+      b.spreadAt = s.now + 10;
+    }
+  }
+
   // src/macro.ts
   var macroSkills = {
     P: [["recharge", "能量充能", "ability", 50, "点选己方施法单位"], ["massRecall", "群体召回", "base", 50, "点选召回区域"], ["chrono", "时空提速", "ability", 50, "点选己方生产或研究建筑"]],
@@ -1683,6 +1754,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     return selected.length ? selected : list;
   }
   function onCreep(s, p) {
+    if (s.game.ops) return rooted(s, p);
     return s.bases.some((b) => dist(p, b) < 16) || s.game.zones.some((z) => z.type === "creep" && z.owner === s.id && dist(p, z) <= z.r);
   }
   function boostable(s, b) {
@@ -1695,9 +1767,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const nearest = (list) => list.sort((a, b2) => dist(a, p) - dist(b2, p))[0];
     const from = casters(s, ids);
     if (!from.length) return s.race === "T" ? "需要轨道指挥部" : s.race === "Z" ? "需要可用的虫后" : "需要星灵枢纽";
-    const caster = nearest(from.filter((u) => u.energy >= price));
+    const base3 = k === "inject" && g2.ops ? nearest(s.bases.filter((b2) => dist(b2, p) <= b2.r + 1)) : null;
+    const caster = nearest(from.filter((u) => u.energy >= price && (!base3 || dist(u, base3) <= 10)));
+    if (!caster && base3 && !from.some((u) => dist(u, base3) <= 10)) return "虫后距离过远";
     if (!caster) return "能量不足 · 需要 " + price;
-    const b = nearest(s.buildings.filter((b2) => b2.done && !b2.dead && dist(b2, p) <= Math.max(b2.r + 1, 2.6)));
+    const b = base3 || nearest(s.buildings.filter((b2) => b2.done && !b2.dead && dist(b2, p) <= Math.max(b2.r + 1, 2.6)));
     const zone2 = (type, r, duration) => g2.zones.push({ type, x: p.x, y: p.y, r, start: t, until: t + duration, owner: s.id, id: caster.id });
     if (k === "recharge") {
       const v = nearest(s.units.filter((v2) => dist(p, v2) < 3 && dist(caster, v2) < 12 && v2.energy < 200));
@@ -1732,10 +1806,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (dist(b, caster) > 10) return "虫后距离过远";
       if (b.injectAt > t) return "正在孵化幼虫";
       b.injectAt = t + 29;
+      if (g2.ops) b.seedReady = true;
     } else if (k === "creep") {
       if (dist(caster, p) > 10) return "虫后距离过远";
       if (g2.blocked(p.x, p.y) || !onCreep(s, p) || b) return "请点选已有菌毯的空地";
-      zone2("creep", 11, 1200);
+      if (g2.ops) seedTumor(s, p);
+      else zone2("creep", 11, 1200);
     } else return "技能不可用";
     caster.energy -= price;
     g2.record("macro", s.id, k, caster.id, p);
@@ -2731,7 +2807,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (data?.epoch === g2.epoch) return data.cells;
     const cells = layers[g2.terrainId].slice();
     for (const b of [...g2.rocks, ...g2.sides.flatMap((s) => s.buildings)]) {
-      if (b.dead || b.lowered || b.air) continue;
+      if (b.dead || b.lowered || b.air || b.kind === "tumor") continue;
       const flip = g2.modern && b.x > 90;
       const start2 = (v) => flip ? Math.floor(v - b.r + 0.5) : Math.ceil(v - b.r - 0.5);
       const left = start2(b.x), top = start2(b.y);
@@ -2768,13 +2844,13 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
   function route(g2, u, q) {
     const cells = grid(g2), r = radius(u), jump = cliff(u);
-    let cache = fields.get(cells);
-    if (!cache) fields.set(cells, cache = /* @__PURE__ */ new Map());
+    let cache2 = fields.get(cells);
+    if (!cache2) fields.set(cells, cache2 = /* @__PURE__ */ new Map());
     const flip = g2.modern && g2.sides[u.owner]?.spawnSide === 1, dir = flip ? -1 : 1;
     const gx = index(q.x, g2.modern && r === 0.65, flip), gy = index(q.y, g2.modern && r === 0.65, flip);
     const shape = Math.round(r * 10) + (jump ? 20 : 0);
     const key2 = gx + gy * 180 + 21e3 * (shape + (flip ? 40 : 0));
-    let next = cache.get(key2);
+    let next = cache2.get(key2);
     if (!next) {
       next = new Int32Array(20880);
       const offset = r === 0.65 ? 0.5 : 0;
@@ -2809,8 +2885,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
           bfs[n++] = j;
         }
       }
-      if (cache.size > 40) cache.clear();
-      cache.set(key2, next);
+      if (cache2.size > 40) cache2.clear();
+      cache2.set(key2, next);
     }
     const path = [];
     let i = index(u.x, r === 0.65, flip) + 180 * index(u.y, r === 0.65, flip);
@@ -3304,14 +3380,32 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     if (s.g < 180) s.gasPaused = false;
     if (room2 > 0 && s.m >= 50 && count < target && (!attacking || count < 16 || s.m > 220) && (!z || t > 55 || count < 15) && (!z || count < 26 || s.m > 130 || g2.modern && count < 48 && (vs === "T" && s.style === 0 || vs === "P" && (g2.opt.map !== 2 || s.consolidate))) && (z || p || vs === "Z" || g2.modern && vs === "P" || s.workers < 16) && s.active("worker").length < s.bases.length)
       buy("worker");
-    if (g2.modern && z && vs === "P" && t >= 105 && t % 5 === 0) {
+    if (g2.modern && z && (g2.ops || vs === "P") && t >= 85 && t % 5 === 0) {
       const queens = s.army.filter((u) => u.kind === "queen");
       for (const b of s.bases) {
         queens.sort((a, c) => dist(a, b) - dist(c, b));
         const q = queens.shift();
-        if (q && !q.guard && dist(q, b) > 8) g2.assign([q], "attack", b);
+        if (!q || q.guard || q.expedition) continue;
+        if (dist(q, b) > 8) {
+          g2.assign([q], g2.ops ? "move" : "attack", b);
+          continue;
+        }
+        if (g2.ops && q.energy >= 25) {
+          if (!b.injectAt && !b.seedReady) {
+            if (!macroCast(s, "inject", b, [q.id])) b.seedReady = true;
+            continue;
+          }
+          const nodes = s.buildings.filter((v) => v.kind === "tumor" && dist(v, b) < 13);
+          if (nodes.length < 2 && !attacking) {
+            for (const [x, y] of [[8, 0], [6, -6], [6, 6], [-3, -6]]) {
+              const p2 = { x: b.x + s.direction * x, y: b.y + s.direction * y };
+              if (dist(p2, q) > 10 || nodes.some((v) => dist(v, p2) < 6)) continue;
+              if (!macroCast(s, "creep", p2, [q.id])) break;
+            }
+          }
+        }
       }
-      if (!attacking && s.workers >= 18 && s.total.filter((u) => u.kind === "queen").length + s.active("queen").length < s.bases.length)
+      if (!attacking && s.workers >= 18 && s.total.filter((u) => u.kind === "queen").length + s.active("queen").length < s.bases.length + (g2.ops && s.workers > 28 ? 1 : 0))
         buy("queen");
       if (!attacking && s.bases.length >= 3 && s.workers >= 36 && s.count("gas") < 6) buy("gas");
     }
@@ -9037,7 +9131,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (!this.game.legacy && !this.bot) return false;
       if (this.game.modern) {
         if (this.race === "Z") {
-          for (const b of this.bases) if (!macroCast(this, "inject", b)) return true;
+          let acted = false;
+          for (const b of this.bases) if (!macroCast(this, "inject", b)) {
+            if (!this.game.ops) return true;
+            acted = true;
+          }
+          if (this.game.ops) return acted;
         } else if (this.race === "T") {
           const orbital = this.bases.find((b) => b.stage === "orbital" && b.energy >= (this.counter?.needs ? 100 : 50));
           const mine = this.bases.find((b) => b.stock > 0);
@@ -9453,6 +9552,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         this.seat(old);
       }
     }
+    get ops() {
+      return this.fieldRules && !this.opt.priorOps;
+    }
     get fieldRules() {
       return this.modern && !this.opt.priorField;
     }
@@ -9841,7 +9943,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       this.wave++;
       this.lastWave = t;
       this.firstWave ||= t;
-      let bases = seen.filter((b) => b.kind === "base"), targets = bases.length ? bases : seen.filter((b) => b.building);
+      let bases = seen.filter((b) => b.kind === "base"), targets = bases.length ? bases : seen.filter((b) => b.building && b.kind !== "tumor");
       let goal = targets.length ? targets[Math.floor(r() * targets.length)] : this.targetSite(this.wave <= 2 ? 0 : (this.wave - 1) % 7);
       const count = slots(a.mmr);
       if (!targets.length && ready.length > 26 && t > 510) {
@@ -9950,6 +10052,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       v.damageAt = this.time;
       if (v.hp <= 0) {
         v.dead = true;
+        if (this.ops && s.race === "Z" && v.done && ["base", "tumor"].includes(v.kind)) {
+          this.zones.push({ type: "wither", owner: s.id, x: v.x, y: v.y, r: v.kind === "base" ? 16 : Math.min(11, 2 + (this.time - v.start) / 1.5), start: this.time, until: this.time + 12 });
+        }
         if (v.building) {
           s.release(v);
           if (v.addon) {
@@ -10017,6 +10122,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         if (s.levels[{ banshee: "rotors", prism: "gravity", observer: "boosters", void: "flux", ultra: "synthesis" }[u.kind]]) spd *= 1.35;
         if (["cap", "overseer"].includes(u.kind) && s.levels.sacs) spd *= u.kind === "cap" ? 3 : 1.5;
+        if (this.ops && s.race === "Z" && !u.air && !u.building && u.kind !== "worker" && rooted(s, u))
+          spd *= u.kind === "queen" ? 2.7 : 1.3;
         if (u.locked && u.locked.until > t && u.locked.at <= t) {
           const v = foes.find((v2) => v2.id === u.locked.id && near(v2, u, 15));
           if (v) {
@@ -10345,6 +10452,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (this.opt.peer) this.as(1, () => this.runActions());
       if (!this.oldCombat) this.runActions();
       this.sides.forEach((s) => s.tick());
+      if (this.ops && this.step % 10 === 0) for (const s of this.sides) grow(s);
       if (this.step % 3 === 0) this.look();
       if (!this.opt.peer && !this.training && this.step % 10 === 0) {
         this.manageBot();
@@ -10373,8 +10481,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       }
       if (this.modern) {
         const [a, b] = this.sides;
-        if (!a.buildings.length || !b.buildings.length)
-          this.finish(a.buildings.length ? 0 : b.buildings.length ? 1 : 2, "建筑全灭");
+        const alive = (s) => s.buildings.some((b2) => b2.kind !== "tumor");
+        if (!alive(a) || !alive(b))
+          this.finish(alive(a) ? 0 : alive(b) ? 1 : 2, "建筑全灭");
       }
       this.shots = this.shots.filter((x) => this.step - x.t < 7);
       this.frontsAt(contacts);
@@ -10394,7 +10503,8 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   };
 
   // src/replay.ts
-  var VERSION = "rift-3.4";
+  var VERSION = "rift-3.5";
+  var FIELD = "rift-3.4";
   var ORDERS = "rift-3.3";
   var PREVIEW = "rift-3.2";
   var OLD_MAPS = "rift-3.1";
@@ -10412,17 +10522,17 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const check2 = (ok) => {
       if (!ok) throw Error("录像不兼容或已损坏");
     };
-    check2([VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1, PREVIOUS, PRIOR, LEGACY].includes(a?.version) && o && ["P", "T", "Z"].includes(o.race) && ["P", "T", "Z"].includes(o.enemy) && integer(o.style, 3) && integer(o.seed) && Number.isFinite(o.mmr) && integer(o.n) && o.n > 0 && integer(o.route, 9) && routes_default[o.race + o.enemy]?.[o.route] && integer(a.steps, 12e3) && (o.bot === void 0 || Number.isFinite(o.bot)) && integer(a.stamp, 9e15));
-    check2(o.assist === void 0 || [VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && typeof o.assist === "boolean");
+    check2([VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1, PREVIOUS, PRIOR, LEGACY].includes(a?.version) && o && ["P", "T", "Z"].includes(o.race) && ["P", "T", "Z"].includes(o.enemy) && integer(o.style, 3) && integer(o.seed) && Number.isFinite(o.mmr) && integer(o.n) && o.n > 0 && integer(o.route, 9) && routes_default[o.race + o.enemy]?.[o.route] && integer(a.steps, 12e3) && (o.bot === void 0 || Number.isFinite(o.bot)) && integer(a.stamp, 9e15));
+    check2(o.assist === void 0 || [VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && typeof o.assist === "boolean");
     check2(Array.isArray(a.commands) && a.commands.length <= 5e4 && Array.isArray(a.battles) && a.battles.every((n) => integer(n, a.steps)));
     check2(Array.isArray(a.summary) && [0, 1, 2].includes(a.summary[0]));
     check2(o.map === void 0 || integer(o.map, 2));
     check2(a.seat === void 0 || integer(a.seat, o.peer ? 1 : 0));
     check2(o.workers === void 0 || typeof o.workers === "boolean");
-    if (o.peer) check2([VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(a.version) && integer(o.peer.style, 3) && integer(o.peer.n) && Number.isFinite(o.bot) && typeof o.peer.workers === "boolean" && typeof o.peer.assist === "boolean");
+    if (o.peer) check2([VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(a.version) && integer(o.peer.style, 3) && integer(o.peer.n) && Number.isFinite(o.bot) && typeof o.peer.workers === "boolean" && typeof o.peer.assist === "boolean");
     if (o.sparring) {
       const left = o.sparring;
-      check2(!o.peer && o.map != null && [VERSION, ORDERS, PREVIEW, OLD_MAPS].includes(a.version) && integer(left.seed, 4294967295) && (left.route == null || integer(left.route, 9)) && (left.opening == null || integer(left.opening, 500)) && !o.assist && a.commands.length === 0);
+      check2(!o.peer && o.map != null && [VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(a.version) && integer(left.seed, 4294967295) && (left.route == null || integer(left.route, 9)) && (left.opening == null || integer(left.opening, 500)) && !o.assist && a.commands.length === 0);
     }
     const keys2 = /* @__PURE__ */ new Set([...buildings(o.race), ...units(o.race), ...upgrades[o.race]]);
     let last2 = 0;
@@ -10437,12 +10547,12 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (b.site != null) check2(integer(b.site, 13));
       if (b.from != null) check2(integer(b.from, 13));
       if (b.point) check2(Number.isFinite(b.point.x) && Number.isFinite(b.point.y) && b.point.x >= 0 && b.point.x <= 180 && b.point.y >= 0 && b.point.y <= 116);
-      if (["liftOff", "fly", "land"].includes(c)) check2(a.version === VERSION && race2 === "T" && b.ids?.length === 1 && (c === "liftOff" || b.point));
+      if (["liftOff", "fly", "land"].includes(c)) check2([VERSION, FIELD].includes(a.version) && race2 === "T" && b.ids?.length === 1 && (c === "liftOff" || b.point));
       if (c === "lens") check2(b.point && Number.isFinite(b.zoom) && b.zoom >= 0.7 && b.zoom <= 7);
       if (c === "ability" && a.version !== LEGACY) check2(b.point && macroSkills[race2].some((x) => x[0] === b.k));
       if (c === "skill") check2(Object.hasOwn(skills, b.k));
-      if (b.shift != null) check2(typeof b.shift === "boolean" && [VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && ["order", "skill"].includes(c));
-      if (c === "order") check2([VERSION, ORDERS].includes(a.version) && b.k === "stop" || ["scout", "attack", "move", "hold", "back", "push", "flank", "kite", "focus", "mine", "raid"].includes(b.k));
+      if (b.shift != null) check2(typeof b.shift === "boolean" && [VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(a.version) && ["order", "skill"].includes(c));
+      if (c === "order") check2([VERSION, FIELD, ORDERS].includes(a.version) && b.k === "stop" || ["scout", "attack", "move", "hold", "back", "push", "flank", "kite", "focus", "mine", "raid"].includes(b.k));
       if (["buy", "minus", "scout"].includes(c)) check2(allowed2.has(b.k));
       if (["scout", "rally", "pull"].includes(c)) check2(integer(b.site, 13));
       if (c === "pull") check2(integer(b.n, 500));
@@ -10465,7 +10575,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       __publicField(this, "lens", null);
       __publicField(this, "cache", /* @__PURE__ */ new Map());
       validate(data);
-      this.g = new Game({ ...data.opt, priorField: data.version !== VERSION, priorOrders: ![VERSION, ORDERS].includes(data.version), previousTerrain: ![VERSION, ORDERS, PREVIEW].includes(data.version), priorBalance: ![VERSION, ORDERS, PREVIEW, OLD_MAPS].includes(data.version), classic: ![VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(data.version) }, data.version === LEGACY, [LEGACY, PRIOR].includes(data.version), ![VERSION, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(data.version));
+      this.g = new Game({ ...data.opt, priorOps: data.version !== VERSION, priorField: ![VERSION, FIELD].includes(data.version), priorOrders: ![VERSION, FIELD, ORDERS].includes(data.version), previousTerrain: ![VERSION, FIELD, ORDERS, PREVIEW].includes(data.version), priorBalance: ![VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS].includes(data.version), classic: ![VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY].includes(data.version) }, data.version === LEGACY, [LEGACY, PRIOR].includes(data.version), ![VERSION, FIELD, ORDERS, PREVIEW, OLD_MAPS, EARLY, V1].includes(data.version));
       this.g.playback = true;
       this.g.quiet = true;
       this.g.seat(data.seat ?? 0);
@@ -10517,6 +10627,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   var spine = mirror(metal("M48 87L12 77 6 43 20 64 16 22 34 62 42 33Z"));
   var insect = mirror(metal("M47 33L20 12 29 35 8 26 19 53 4 78 29 59 34 77 20 90 44 83Z"));
   var pictures = {
+    tumor: metal("M8 63Q5 31 29 30Q47 3 69 31Q94 30 87 64L61 82 25 77Z", "#90396e") + glow(28, 55, 13) + glow(55, 37, 17) + glow(67, 62, 11),
     sensor: base + metal("M34 71L43 25 53 25 61 71 49 77Z") + metal("M14 23Q24 68 66 47L81 11Q51 33 14 23Z") + metal("M47 39L55 10 59 9 54 40Z") + glow(56, 11, 7) + glow(47, 66, 5),
     hellbat: mirror(metal("M45 49L24 54 21 78 12 86 14 91 42 89Z") + metal("M48 23L20 14 6 28 9 57 28 64 40 47Z") + metal("M8 43L24 40 27 71 10 75Z") + glow(17, 68, 7)) + metal("M24 29L47 15 73 29 65 57 46 67 29 55Z") + metal("M36 29L60 28 55 42 39 42Z", "#ffaf39") + glow(48, 50, 6),
     mothership: mirror(metal("M48 5L36 26 4 54 36 52 6 73 38 67 48 92Z") + metal("M42 32L17 50 45 46Z", "#2b9eac") + glow(26, 59, 4)) + metal("M48 19L69 50 48 78 27 50Z") + glow(48, 49, 14) + glow(48, 49, 6),
@@ -11088,6 +11199,40 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   var painted = false;
   var lastMap;
   var surface;
+  var stains = /* @__PURE__ */ new WeakMap();
+  function paintCreep(c, s, project2, mini2) {
+    const field = creepField(s);
+    let layers2 = stains.get(field);
+    if (!layers2) stains.set(field, layers2 = {});
+    const name = mini2 ? "mini" : "main";
+    if (!layers2[name]) {
+      const img = layers2[name] = document.createElement("canvas"), scale = mini2 ? 2 : 7;
+      img.width = 180 * scale;
+      img.height = 116 * scale;
+      const t = img.getContext("2d");
+      t.scale(scale, scale);
+      for (const i of field.tiles) {
+        const x = i % 180, y = Math.floor(i / 180), p = project2({ x: x + 0.5, y: y + 0.5 });
+        const rim2 = [-1, 1, 180, -180].some((k) => !field.cells[i + k]);
+        t.fillStyle = rim2 ? "#e690ff" : i * 137 % 17 < 6 ? "#75359a" : "#551e77";
+        t.beginPath();
+        t.ellipse(p.x, p.y, 0.88, mini2 ? 0.9 : 0.74, 0, 0, TAU);
+        t.fill();
+        if (!mini2 && i % 3 === 0) {
+          t.strokeStyle = "#c569df";
+          t.lineWidth = 0.1;
+          t.beginPath();
+          t.moveTo(p.x - 0.8, p.y);
+          t.quadraticCurveTo(p.x, p.y - 0.8, p.x + 0.85, p.y + 0.35);
+          t.stroke();
+        }
+      }
+    }
+    c.save();
+    c.globalAlpha = mini2 ? 0.55 : 0.46;
+    c.drawImage(layers2[name], 0, 0, 180, 116);
+    c.restore();
+  }
   var MapView = class {
     constructor(canvas) {
       // The minimap and panning both start from the rectangle actually painted.
@@ -11184,6 +11329,9 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       c.fillRect(0, 0, W, H);
       let s = g2.sides[this.view === 1 ? 1 : 0], time = performance.now() / 1e3;
       const yours = s.buildings.concat(s.units.filter((u) => !u.cargo));
+      if (mini2 && g2.ops) {
+        for (const a of g2.sides) if (a.race === "Z" && (s === a || this.view === 2)) paintCreep(c, a, project2, true);
+      }
       if (!mini2) {
         c.save();
         c.beginPath();
@@ -11200,8 +11348,11 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         }
         if (this.view !== 2) c.clip();
         c.drawImage(world, 0, 0, W, H);
+        if (g2.ops) {
+          for (const a of g2.sides) if (a.race === "Z") paintCreep(c, a, project2, false);
+        }
         c.restore();
-        if (s.race === "Z") for (const b of s.bases) ring(b, 16, "#a14ddd21", "#cc87ec66", 0.14);
+        if (!g2.ops && s.race === "Z") for (const b of s.bases) ring(b, 16, "#a14ddd21", "#cc87ec66", 0.14);
         for (const z of g2.zones) if (z.owner === s.id || this.view === 2) {
           if (z.type === "creep") ring(z, z.r, "#a14ddd34", "#cc87ec99", 0.17);
           if (z.type === "scan") {
@@ -11479,7 +11630,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
   }
 
   // src/link.ts
-  var protocol = "outpost-3d.4";
+  var protocol = "outpost-3d.5";
   var encode = (o) => btoa(JSON.stringify(o));
   function check(p) {
     if (!p || !["P", "T", "Z"].includes(p.race) || ![0, 1, 2, 3].includes(p.style) || !Number.isSafeInteger(p.n) || p.n < 1 || !Number.isFinite(p.mmr) || typeof p.assist !== "boolean" || typeof p.workers !== "boolean") throw Error("玩家参数不兼容");
@@ -12341,8 +12492,14 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     const blocked6 = race === "T" ? "需要轨道指挥部" : race === "Z" ? "需要可用的虫后" : "需要星灵枢纽";
     const buttons = macroSkills[race].map(([k, name, icon2, price, tip]) => {
       const image = icon2 === "creep" ? '<i class="creepIcon">✺</i>' : icon2 === "U/scout" ? picture("U", "scout") : picture(race, icon2);
-      const ready = list.some((o) => o.energy >= price && !(k === "recharge" && o.chargeUntil > g.time || k === "massRecall" && o.recallUntil > g.time));
+      const ready = k === "inject" ? s.bases.some((b) => !(b.injectAt > g.time) && list.some((q) => q.energy >= price && dist(q, b) <= 10)) : list.some((o) => o.energy >= price && !(k === "recharge" && o.chargeUntil > g.time || k === "massRecall" && o.recallUntil > g.time));
       const label = k === "recharge" ? "充能" : name;
+      if (k === "inject") return s.bases.map((b) => {
+        const seconds = Math.ceil(b.injectAt - g.time);
+        const nearby = list.filter((q) => dist(q, b) <= 10);
+        const state = seconds > 0 ? seconds + " 秒" : !nearby.length ? "缺虫后" : nearby.some((q) => q.energy >= price) ? "就绪" : "恢复中";
+        return btn("injectBase " + b.id, image + zone(b.site) + "注卵 · " + state, "", state !== "就绪");
+      }).join("");
       return btn("arm ability:" + k, image + label + (ready ? " · 就绪" : " · 未就绪"), armed === "ability:" + k ? "on" : "", !ready, !list.length ? blocked6 : !ready ? "能量不足或冷却中" : tip);
     }).join("");
     return '<div class="macroBar">' + buttons + "</div>";
@@ -13121,6 +13278,10 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
         const { site } = g.me.placement(k, link ? { site: base2, worker } : g.me.queue.at(-1));
         toast("已加入建造队列 · " + (worker ? placementLabel(worker, null) : site == null ? "等待矿区" : zone(site)));
       }
+    }
+    if (a === "injectBase") {
+      const b = g.me.bases.find((b2) => b2.id === n);
+      if (b) send("ability", { k: "inject", point: { x: b.x, y: b.y }, ids: sourceIds() });
     }
     if (a === "liftOff") send("liftOff", { ids: sourceIds() });
     if (a === "swap") send("swap", { ids: sourceIds() });

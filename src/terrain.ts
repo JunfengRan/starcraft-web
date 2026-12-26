@@ -192,7 +192,7 @@ function grid(g){
  if(data?.epoch===g.epoch)return data.cells
  const cells=layers[g.terrainId].slice()
  for(const b of [...g.rocks,...g.sides.flatMap(s=>s.buildings)]){
-  if(b.dead||b.lowered||b.air)continue
+  if(b.dead||b.lowered||b.air||b.kind==='tumor')continue
   // A five-tile base can sit on an integer coordinate. Resolve half-cell ties
   // towards the same local edge at each spawn, including captured expansions.
   const flip=g.modern&&b.x>90

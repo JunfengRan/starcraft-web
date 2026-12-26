@@ -1,3 +1,4 @@
+import {rooted,grow} from './creep'
 import {defend} from './defense'
 import {sitesFor,elevation,ground,newRocks,steer,pass,bridges} from './terrain'
 import {strategyFor,assess,recover} from './adaptation'
@@ -41,6 +42,7 @@ export type Options = {
   classic?: boolean
   previousTerrain?:boolean
   priorBalance?:boolean
+  priorOps?:boolean
   priorField?:boolean
   priorOrders?:boolean
   sparring?:{seed:number,route?:number,opening?:number}
@@ -160,6 +162,7 @@ export class Game {
     this.seat(id)
     try{return fn()}finally{this.seat(old)}
   }
+  get ops(){return this.fieldRules&&!this.opt.priorOps}
   get fieldRules(){return this.modern&&!this.opt.priorField}
   get modern(){return this.opt.map!=null&&!this.opt.priorBalance}
   get assisted(){return this.me.id?this.opt.peer?.assist:this.opt.assist}
@@ -506,7 +509,7 @@ export class Game {
     this.lastWave = t
     this.firstWave ||= t
     let bases = seen.filter((b) => b.kind === 'base'),
-      targets = bases.length ? bases : seen.filter((b) => b.building)
+      targets = bases.length ? bases : seen.filter((b) => b.building&&b.kind!=='tumor')
     let goal = targets.length
       ? targets[Math.floor(r() * targets.length)]
       : this.targetSite(this.wave <= 2 ? 0 : (this.wave - 1) % 7)
@@ -607,6 +610,9 @@ export class Game {
     v.hp-=n;v.damageAt=this.time
     if(v.hp<=0){
       v.dead=true
+      if(this.ops&&s.race==='Z'&&v.done&&['base','tumor'].includes(v.kind)){
+        this.zones.push({type:'wither',owner:s.id,x:v.x,y:v.y,r:v.kind==='base'?16:Math.min(11,2+(this.time-v.start)/1.5),start:this.time,until:this.time+12})
+      }
       if(v.building){
         s.release(v)
         if(v.addon){const child=s.buildings.find(b=>b.id===v.addon);if(child)child.dead=true}
@@ -655,6 +661,8 @@ export class Game {
       if(u.buried){u.hp=Math.min(u.max,u.hp+(s.levels.tunnel?.7:.1));if(u.dest&&spd)this.path(u,u.dest,spd);continue}
       if(s.levels[{banshee:'rotors',prism:'gravity',observer:'boosters',void:'flux',ultra:'synthesis'}[u.kind]])spd*=1.35
       if(['cap','overseer'].includes(u.kind)&&s.levels.sacs)spd*=u.kind==='cap'?3:1.5
+      if(this.ops&&s.race==='Z'&&!u.air&&!u.building&&u.kind!=='worker'&&rooted(s,u))
+        spd*=u.kind==='queen'?2.7:1.3
       if(u.locked&&u.locked.until>t&&u.locked.at<=t){
         const v=foes.find(v=>v.id===u.locked.id&&near(v,u,15))
         if(v){this.damage(v,s.levels.mag&&v.r>.6?40:20,u);u.locked.at=t+.71}
@@ -973,6 +981,7 @@ export class Game {
     if(this.opt.peer)this.as(1,()=>this.runActions())
     if(!this.oldCombat)this.runActions()
     this.sides.forEach((s) => s.tick())
+    if(this.ops&&this.step%10===0)for(const s of this.sides)grow(s)
     if (this.step % 3 === 0) this.look()
     if(!this.opt.peer&&!this.training&&this.step%10===0){
       this.manageBot()
@@ -1001,8 +1010,9 @@ export class Game {
     }
     if(this.modern){
       const [a,b]=this.sides
-      if(!a.buildings.length||!b.buildings.length)
-        this.finish(a.buildings.length?0:b.buildings.length?1:2,'建筑全灭')
+      const alive=s=>s.buildings.some(b=>b.kind!=='tumor')
+      if(!alive(a)||!alive(b))
+        this.finish(alive(a)?0:alive(b)?1:2,'建筑全灭')
     }
     this.shots = this.shots.filter((x) => this.step - x.t < 7)
     this.frontsAt(contacts)

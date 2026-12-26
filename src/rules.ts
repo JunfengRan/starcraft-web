@@ -107,6 +107,7 @@ export const upgrades={P:[],Z:[],T:[]}
 const variants:any={P:{},T:{},Z:{}}
 export const cost=(r,k)=>variants[r]?.[k]||D[k]
 function build(k,name,m,g,t,req='',hp=500,shield=0){D[k]={k,name,m,g,t,req,hp,shield,armor:1}}
+build('tumor','菌毯肿瘤',0,0,0,'',50)
 build('base','指挥中心',400,0,71,'',1500)
 build('cap','补给站',100,0,21,'',400)
 build('gas','精炼厂',75,0,21,'',500)

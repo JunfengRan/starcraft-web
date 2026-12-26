@@ -7,6 +7,7 @@ const base=metal('M9 72L45 51 86 68 87 79 49 92 9 83Z')+metal('M13 71L46 57 80 7
 const spine=mirror(metal('M48 87L12 77 6 43 20 64 16 22 34 62 42 33Z'))
 const insect=mirror(metal('M47 33L20 12 29 35 8 26 19 53 4 78 29 59 34 77 20 90 44 83Z'))
 const pictures={
+ tumor:metal('M8 63Q5 31 29 30Q47 3 69 31Q94 30 87 64L61 82 25 77Z','#90396e')+glow(28,55,13)+glow(55,37,17)+glow(67,62,11),
  sensor:base+metal('M34 71L43 25 53 25 61 71 49 77Z')+metal('M14 23Q24 68 66 47L81 11Q51 33 14 23Z')+metal('M47 39L55 10 59 9 54 40Z')+glow(56,11,7)+glow(47,66,5),
  hellbat:mirror(metal('M45 49L24 54 21 78 12 86 14 91 42 89Z')+metal('M48 23L20 14 6 28 9 57 28 64 40 47Z')+metal('M8 43L24 40 27 71 10 75Z')+glow(17,68,7))+metal('M24 29L47 15 73 29 65 57 46 67 29 55Z')+metal('M36 29L60 28 55 42 39 42Z','#ffaf39')+glow(48,50,6),
  mothership:mirror(metal('M48 5L36 26 4 54 36 52 6 73 38 67 48 92Z')+metal('M42 32L17 50 45 46Z','#2b9eac')+glow(26,59,4))+metal('M48 19L69 50 48 78 27 50Z')+glow(48,49,14)+glow(48,49,6),

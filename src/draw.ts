@@ -1,3 +1,4 @@
+import {creepField} from './creep'
 import {mineralPatch} from './terrain'
 import {relief,at,inverse,tilt} from './relief'
 import {loaded,portrait} from './art'
@@ -327,6 +328,32 @@ function terrain(map?:number) {
   return canvas
 }
 let bg,painted=false,lastMap:number,surface:ReturnType<typeof relief>
+// Composite the same reachable cells used for movement, including the
+// height projection. Repaint the texture only when the field changes.
+const stains=new WeakMap()
+function paintCreep(c,s,project,mini){
+ const field=creepField(s)
+ let layers=stains.get(field)
+ if(!layers)stains.set(field,layers={})
+ const name=mini?'mini':'main'
+ if(!layers[name]){
+   const img=layers[name]=document.createElement('canvas'),scale=mini?2:7
+   img.width=180*scale;img.height=116*scale
+   const t=img.getContext('2d')
+   t.scale(scale,scale)
+   for(const i of field.tiles){
+     const x=i%180,y=Math.floor(i/180),p=project({x:x+.5,y:y+.5})
+     const rim=[-1,1,180,-180].some(k=>!field.cells[i+k])
+     t.fillStyle=rim?'#e690ff':(i*137%17<6?'#75359a':'#551e77')
+     t.beginPath();t.ellipse(p.x,p.y,.88,mini?.9:.74,0,0,TAU);t.fill()
+     if(!mini&&i%3===0){
+       t.strokeStyle='#c569df';t.lineWidth=.1;t.beginPath();t.moveTo(p.x-.8,p.y)
+       t.quadraticCurveTo(p.x,p.y-.8,p.x+.85,p.y+.35);t.stroke()
+     }
+   }
+ }
+ c.save();c.globalAlpha=mini?.55:.46;c.drawImage(layers[name],0,0,180,116);c.restore()
+}
 export class MapView {
   // The minimap and panning both start from the rectangle actually painted.
   bounds={x:0,y:0,w:W,h:H}
@@ -408,6 +435,7 @@ export class MapView {
     let s = g.sides[this.view===1?1:0],
       time = performance.now() / 1000
     const yours = s.buildings.concat(s.units.filter((u) => !u.cargo))
+    if(mini&&g.ops)for(const a of g.sides)if(a.race==='Z'&&(s===a||this.view===2))paintCreep(c,a,project,true)
     if (!mini) {
       c.save()
       c.beginPath()
@@ -419,8 +447,9 @@ export class MapView {
       for(const z of g.zones)if(z.owner===s.id&&z.type==='scan'){const p=project(z);c.moveTo(p.x+z.r,p.y);c.ellipse(p.x,p.y,z.r,z.r*plane,0,0,TAU)}
       if(this.view!==2)c.clip()
       c.drawImage(world, 0, 0, W, H)
+      if(g.ops)for(const a of g.sides)if(a.race==='Z')paintCreep(c,a,project,false)
       c.restore()
-      if(s.race==='Z')for(const b of s.bases)ring(b,16,'#a14ddd21','#cc87ec66',.14)
+      if(!g.ops&&s.race==='Z')for(const b of s.bases)ring(b,16,'#a14ddd21','#cc87ec66',.14)
       for(const z of g.zones)if(z.owner===s.id||this.view===2){
         if(z.type==='creep')ring(z,z.r,'#a14ddd34','#cc87ec99',.17)
         if(z.type==='scan'){

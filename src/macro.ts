@@ -1,3 +1,4 @@
+import {rooted,seedTumor} from './creep'
 import {blocked,dist} from './rules'
 
 export const macroSkills={
@@ -15,6 +16,7 @@ export function casters(s,ids=[]){
  return selected.length?selected:list
 }
 export function onCreep(s,p){
+ if(s.game.ops)return rooted(s,p)
  return s.bases.some(b=>dist(p,b)<16)||s.game.zones.some(z=>z.type==='creep'&&z.owner===s.id&&dist(p,z)<=z.r)
 }
 export function boostable(s,b){
@@ -27,9 +29,11 @@ export function macroCast(s,k,p,ids=[]){
  const nearest=list=>list.sort((a,b)=>dist(a,p)-dist(b,p))[0]
  const from=casters(s,ids)
  if(!from.length)return s.race==='T'?'需要轨道指挥部':s.race==='Z'?'需要可用的虫后':'需要星灵枢纽'
- const caster=nearest(from.filter(u=>u.energy>=price))
+ const base=k==='inject'&&g.ops?nearest(s.bases.filter(b=>dist(b,p)<=b.r+1)):null
+ const caster=nearest(from.filter(u=>u.energy>=price&&(!base||dist(u,base)<=10)))
+ if(!caster&&base&&!from.some(u=>dist(u,base)<=10))return '虫后距离过远'
  if(!caster)return '能量不足 · 需要 '+price
- const b=nearest(s.buildings.filter(b=>b.done&&!b.dead&&dist(b,p)<=Math.max(b.r+1,2.6)))
+ const b=base||nearest(s.buildings.filter(b=>b.done&&!b.dead&&dist(b,p)<=Math.max(b.r+1,2.6)))
  const zone=(type,r,duration)=>g.zones.push({type,x:p.x,y:p.y,r,start:t,until:t+duration,owner:s.id,id:caster.id})
  if(k==='recharge'){
    const v=nearest(s.units.filter(v=>dist(p,v)<3&&dist(caster,v)<12&&v.energy<200))
@@ -59,10 +63,12 @@ export function macroCast(s,k,p,ids=[]){
    if(dist(b,caster)>10)return '虫后距离过远'
    if(b.injectAt>t)return '正在孵化幼虫'
    b.injectAt=t+29
+   if(g.ops)b.seedReady=true
  }else if(k==='creep'){
    if(dist(caster,p)>10)return '虫后距离过远'
    if(g.blocked(p.x,p.y)||!onCreep(s,p)||b)return '请点选已有菌毯的空地'
-   zone('creep',11,1200)
+   if(g.ops)seedTumor(s,p)
+   else zone('creep',11,1200)
  }else return '技能不可用'
  caster.energy-=price
  g.record('macro',s.id,k,caster.id,p)

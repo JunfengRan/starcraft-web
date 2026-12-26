@@ -600,8 +600,14 @@ function macroBar(){
  const blocked=race==='T'?'需要轨道指挥部':race==='Z'?'需要可用的虫后':'需要星灵枢纽'
  const buttons=macroSkills[race].map(([k,name,icon,price,tip])=>{
    const image=icon==='creep'?'<i class="creepIcon">✺</i>':icon==='U/scout'?picture('U','scout'):picture(race,icon)
-   const ready=list.some(o=>o.energy>=price&&!(k==='recharge'&&o.chargeUntil>g.time||k==='massRecall'&&o.recallUntil>g.time))
+   const ready=k==='inject'?s.bases.some(b=>!(b.injectAt>g.time)&&list.some(q=>q.energy>=price&&dist(q,b)<=10)):list.some(o=>o.energy>=price&&!(k==='recharge'&&o.chargeUntil>g.time||k==='massRecall'&&o.recallUntil>g.time))
    const label=k==='recharge'?'充能':name
+   if(k==='inject')return s.bases.map(b=>{
+     const seconds=Math.ceil(b.injectAt-g.time)
+     const nearby=list.filter(q=>dist(q,b)<=10)
+     const state=seconds>0?seconds+' 秒':!nearby.length?'缺虫后':nearby.some(q=>q.energy>=price)?'就绪':'恢复中'
+     return btn('injectBase '+b.id,image+zone(b.site)+'注卵 · '+state,'',state!=='就绪')
+   }).join('')
    return btn('arm ability:'+k,image+label+(ready?' · 就绪':' · 未就绪'),armed==='ability:'+k?'on':'',!ready,!list.length?blocked:!ready?'能量不足或冷却中':tip)
  }).join('')
  return '<div class="macroBar">'+buttons+'</div>'
@@ -1132,6 +1138,10 @@ function act(code,shift=false){
      const {site}=g.me.placement(k,link?{site:base,worker}:g.me.queue.at(-1))
      toast('已加入建造队列 · '+(worker?placementLabel(worker,null):site==null?'等待矿区':zone(site)))
    }
+ }
+ if(a==='injectBase'){
+   const b=g.me.bases.find(b=>b.id===n)
+   if(b)send('ability',{k:'inject',point:{x:b.x,y:b.y},ids:sourceIds()})
  }
  if(a==='liftOff')send('liftOff',{ids:sourceIds()})
  if(a==='swap')send('swap',{ids:sourceIds()})
