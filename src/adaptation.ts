@@ -120,6 +120,10 @@ export function recover(g,s){
    const k=s.race==='T'&&vs==='Z'?'buggy':p?'ray':z?'mite':''
    if(k&&(!z||!s.count('den',true))&&s.army.filter(u=>u.kind===k).length+s.active(k).length<(z?4:2))buy(k)
  }
+ // Replace lost creep-clearing pairs while leaving production capacity
+ // for siege units and emergency air defense.
+ if(g.ops&&s.race==='T'&&vs==='Z'&&t>=315&&t%20===0&&!attacking&&room>4&&s.m>=150&&
+   !s.counter?.air&&s.total.filter(u=>u.kind==='buggy').length+s.active('buggy').length<2)buy('buggy')
  if(room<=3&&s.cap<200&&!s.active('cap').length&&s.m>=100)buy('cap')
  if(s.g>450&&s.m<220)s.gasPaused=true
  if(s.g<180)s.gasPaused=false

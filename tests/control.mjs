@@ -48,3 +48,19 @@ console.log('Matchup selection and three races contesting midfield passed')
  assert(batches.length>=6)
  for(let i=2;i<batches.length;i++)assert(batches[i][0]-batches[i-2][0]>=10)
 }
+{
+ const g=new Game({race:'Z',enemy:'T',map:0,seed:33,mmr:6300,bot:6410,n:1,style:1})
+ g.step=2000
+ const s=g.ai
+ const infantry=Array.from({length:4},()=>Object.assign(s.spawn('rifle'),{patrol:true}))
+ const patrol=Array.from({length:2},()=>Object.assign(s.spawn('buggy'),{x:96,y:58}))
+ const node=g.me.newBuilding('tumor',0,true,{x:87,y:58})
+ node.buried=true
+ s.home.stage='orbital';s.home.energy=75
+ g.look();assert(!s.visible.has(node.id))
+ g.strategy()
+ assert(patrol.every(u=>u.patrol&&u.target===node.id))
+ assert(s.visible.has(node.id))
+ assert(infantry.every(u=>!u.patrol))
+ assert.equal(s.home.energy,25)
+}

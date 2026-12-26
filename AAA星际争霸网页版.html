@@ -2669,172 +2669,6 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
     g2.record("kite", s.id, group.length, lead.x, lead.y);
   }
 
-  // src/control.ts
-  var matchups = {
-    TT: { routes: [5, 1, 9], row: /坦克.*维京|坦克女妖/, expand: 108, unit: "tank" },
-    TZ: { routes: [2, 5, 7], row: /火车一船兵|速三火车/, expand: 82, unit: "buggy" },
-    TP: { routes: [2, 6, 7], row: /3BB针盾|枪兵坦克压制/, expand: 87, unit: "rifle" },
-    ZT: { routes: [6, 2, 5], row: /17D狗毒爆|17D提速狗/, expand: 47, unit: "mite" },
-    ZP: { routes: [1, 5, 3], row: /17D蟑螂狗|17D提速狗/, expand: 49, unit: "shell" },
-    ZZ: { routes: [6, 9, 7], row: /14D裸双|17D提速狗/, expand: 46, unit: "mite" },
-    PT: { routes: [1, 6, 5], row: /VR3BG|VCVR/, expand: 86, unit: "ray" },
-    PZ: { routes: [5, 2, 9], row: /四使徒先知|棱镜4BG/, expand: 81, unit: "adept" },
-    PP: { routes: [5, 6, 9], row: /哨兵追猎开矿|8追猎/, expand: 95, unit: "ray" }
-  };
-  function patrol(g2, s, army) {
-    const d = s.direction, t = g2.time, home = s.spawnSide * 7;
-    const attackers = army.filter((u) => !u.guard && !u.mode && !(u.withdraw > t) && !u.cargo && D[u.kind].atk);
-    if (t % 4 || t < 90 || attackers.length < 2) return;
-    const types = { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["ray", "adept"] }[s.race];
-    const team = attackers.filter((u) => u.patrol);
-    const want = Math.min(s.race === "Z" ? 5 : 4, Math.max(1, Math.floor(attackers.length * 0.28)));
-    for (const k of types) {
-      for (const u of attackers) {
-        if (team.length >= want) break;
-        if (u.kind !== k || u.patrol || u.dest && u.order !== "hold" && dist(u, s.home) > 30) continue;
-        u.patrol = true;
-        team.push(u);
-      }
-    }
-    if (!team.length) return;
-    const anchor = team[0], foes = g2.view(s), cycle = Math.floor(t / 32) % 3;
-    const lane2 = [[76, 58], [70, 33], [71, 85]][cycle];
-    let point2 = { x: d > 0 ? lane2[0] : 180 - lane2[0], y: d > 0 ? lane2[1] : 116 - lane2[1] };
-    const vulnerable = foes.find((v) => v.mining && dist(v, anchor) < 28 && !foes.some((x) => !x.mining && D[x.kind]?.atk && dist(v, x) < 12));
-    if (vulnerable) point2 = vulnerable;
-    else if (s.race === "T" && g2.me.race === "Z" && team.some((u) => u.kind === "buggy")) {
-      const tumor = foes.find((o) => o.kind === "tumor" && dist(o, anchor) < 18);
-      if (tumor) point2 = tumor;
-      else if (dist(anchor, point2) < 13 && t % 24 === 0 && !s.counter?.needs) macroCast(s, "scan", anchor);
-    }
-    if (!vulnerable && t > 220 && Math.floor(t / 32) % 4 === 1 && team.length >= 2) {
-      const targets = g2.known(s).filter((v) => v.kind === "base" && v.site !== (1 - s.spawnSide) * 7);
-      point2 = targets[0] || g2.sites[(1 - s.spawnSide) * 7 + 3];
-    }
-    if (g2.blocked(point2.x, point2.y)) {
-      const p = g2.sites[home + 5];
-      point2 = { x: p.x, y: p.y };
-    }
-    const members = team.filter((u) => !u.dest || dist(u.dest, point2) > 4);
-    if (members.length) {
-      g2.assign(members, vulnerable ? "raid" : "attack", point2);
-      g2.record("patrol", s.id, members.map((u) => u.kind), point2.x, point2.y);
-    }
-  }
-
-  // src/zerg.ts
-  function watchRoutes(g2, s) {
-    if (s.race !== "Z" || !s.bases.length) return;
-    const d = s.direction, home = s.home, army = s.army;
-    const caps = army.filter((u) => u.kind === "cap" && !u.carry?.length);
-    if (g2.time % 5 === 0) {
-      const posts = [{ x: home.x - 9 * d, y: home.y - 16 * d }, { x: home.x + 17 * d, y: home.y + 11 * d }];
-      for (const i of creepField(s).tiles) {
-        const x = i % 180 + 0.5, y = Math.floor(i / 180) + 0.5;
-        if ((x - 90) * d > -12 || !s.bases.some((b) => dist(b, { x, y }) < 32)) continue;
-        if (!creepField(s).cells[i + d] && posts.every((p) => dist(p, { x, y }) > 15)) posts.push({ x, y });
-      }
-      const threats = g2.view(s).filter((o) => D[o.kind]?.aa || ["turret", "spore", "gun"].includes(o.kind));
-      caps.forEach((u, i) => {
-        const p = posts[i] || s.bases[i % s.bases.length];
-        const unsafe = threats.some((o) => dist(o, p) < 15 || dist(o, u) < 11);
-        const aim = unsafe ? home : { x: clamp(p.x, 3, 177), y: clamp(p.y, 3, 113) };
-        if (dist(u, aim) > 2 && (!u.dest || dist(u.dest, aim) > 2)) g2.assign([u], "move", aim);
-      });
-    }
-    if (!/女王狗|女王一波|虫后一波/.test(s.route.name) || g2.time < 125) return;
-    const queens = army.filter((u) => u.kind === "queen" && !u.guard && !u.expedition);
-    if (queens.length <= s.bases.length) {
-      if (!s.active("queen").length && s.workers >= 22) s.order("queen", 1, false);
-      return;
-    }
-    if (!s.count("lair", true)) {
-      s.order("lair", 1, false);
-      return;
-    }
-    const ship = army.find((u) => u.kind === "transportCap" && u.order !== "drop");
-    if (!ship) {
-      if (!s.active("transportCap").length && !s.total.some((u) => u.kind === "transportCap")) s.order("transportCap", 1, false);
-      return;
-    }
-    const q = queens.find((u) => queens.some((v) => v !== u && dist(v, u) < 12));
-    if (!q) return;
-    if (dist(ship, q) > 5) {
-      g2.assign([ship], "move", q);
-      return;
-    }
-    const escort = army.filter((u) => u.kind === "mite" && !u.guard && dist(ship, u) < 6).slice(0, 6);
-    ship.carry = [q, ...escort];
-    q.expedition = true;
-    for (const v of ship.carry) v.cargo = ship.id;
-    g2.assign([ship], "drop", g2.targetSite(1));
-  }
-
-  // src/defense.ts
-  var power = (u) => Math.max(25, value(u.kind)) * clamp(u.hp / u.max, 0.35, 1);
-  var covers = (d, air) => d?.atk && (air ? d.aa : !d.onlyAir);
-  function defend(g2, s, contacts) {
-    const t = g2.time;
-    const threats = [];
-    for (const o of contacts) {
-      if (o.mining || ["cap", "observer", "overseer"].includes(o.kind)) continue;
-      if (!s.buildings.some((b) => b.kind !== "tumor" && !b.air && dist(b, o) < (b.kind === "base" ? 26 : 17))) continue;
-      let zone2 = threats.find((z) => dist(o, z.target) < 13 && !!o.air === z.air);
-      if (!zone2) {
-        zone2 = { target: o, air: !!o.air, need: 0, covered: 0, team: [] };
-        threats.push(zone2);
-      }
-      zone2.need += ["lift", "prism", "worker"].includes(o.kind) ? 40 : power(o);
-    }
-    const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length);
-    const reserved = /* @__PURE__ */ new Set();
-    if (threats.length) {
-      const pool = army.map((u) => ({ u, d: weapon(s, u) })).filter(({ d }) => d?.atk);
-      const total = pool.reduce((a, { u }) => a + power(u), 0);
-      const demand = threats.reduce((a, z) => a + z.need, 0);
-      const crisis = demand >= total * 0.75 || s.bases.some((b) => b.hp < b.max * 0.33 && b.damageAt > t - 4);
-      let budget = crisis ? Infinity : Math.max(2, Math.ceil(pool.length * clamp(demand / total * 1.35, 0.2, 0.7)));
-      for (const z of threats) {
-        z.need = z.need * 1.18 + 20;
-        for (const b of s.buildings) {
-          const d = weapon(s, b);
-          if (covers(d, z.air) && dist(b, z.target) <= d.range + b.r) z.covered += 90;
-        }
-        z.candidates = pool.filter(({ u, d }) => covers(d, z.air) && (!g2.ops || u.kind !== "queen" || !u.expedition && dist(u, z.target) < 17) && (!u.mode || dist(u, z.target) <= d.range + 1)).map(({ u, d }) => {
-          const range = dist(u, z.target);
-          const active = u.dest && ["attack", "kite", "push", "raid", "flank"].includes(u.order);
-          const committed = active && !u.guard && range > 24;
-          const returning = u.guard && dist(z.target, u.guard) < 14;
-          const score = range / Math.max(1, d.speed || 0) + (committed ? 12 : 0) - (returning ? 3 : 0);
-          return { u, score };
-        }).sort((a, b) => a.score - b.score);
-      }
-      while (budget > 0) {
-        const z = threats.filter((v) => v.covered < v.need && v.candidates.length).sort((a, b) => a.covered / a.need - b.covered / b.need || b.need - a.need)[0];
-        if (!z) break;
-        const { u } = z.candidates.shift();
-        if (reserved.has(u)) continue;
-        reserved.add(u);
-        budget--;
-        z.covered += power(u);
-        if (!u.guard) u.guard = { order: u.order, dest: u.dest, lane: u.lane };
-        Object.assign(u.guard, { x: z.target.x, y: z.target.y, until: t + 4 });
-        if (!u.mode && (!u.dest || dist(u.dest, z.target) > 4)) z.team.push(u);
-      }
-      for (const z of threats) if (z.team.length) {
-        g2.assign(z.team, "attack", z.target);
-        g2.record("reinforce", s.id, z.team.length, pool.length, z.target.x, z.target.y, crisis);
-      }
-    }
-    for (const u of army) {
-      if (!u.guard || reserved.has(u)) continue;
-      const { order, dest, lane: lane2, until } = u.guard;
-      if (until > t && !threats.length) continue;
-      delete u.guard;
-      if (!u.mode) g2.assign([u], dest ? order : "hold", dest, lane2 >= 0 && s.direction < 0 ? 2 - lane2 : lane2);
-    }
-  }
-
   // src/terrain.ts
   var maps = ["暮光高地", "双翼荒原", "碎星峡谷"];
   var positions = [
@@ -3202,6 +3036,186 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       return { x, y };
     }
     return q;
+  }
+
+  // src/control.ts
+  var matchups = {
+    TT: { routes: [5, 1, 9], row: /坦克.*维京|坦克女妖/, expand: 108, unit: "tank" },
+    TZ: { routes: [2, 5, 7], row: /火车一船兵|速三火车/, expand: 82, unit: "buggy" },
+    TP: { routes: [2, 6, 7], row: /3BB针盾|枪兵坦克压制/, expand: 87, unit: "rifle" },
+    ZT: { routes: [6, 2, 5], row: /17D狗毒爆|17D提速狗/, expand: 47, unit: "mite" },
+    ZP: { routes: [1, 5, 3], row: /17D蟑螂狗|17D提速狗/, expand: 49, unit: "shell" },
+    ZZ: { routes: [6, 9, 7], row: /14D裸双|17D提速狗/, expand: 46, unit: "mite" },
+    PT: { routes: [1, 6, 5], row: /VR3BG|VCVR/, expand: 86, unit: "ray" },
+    PZ: { routes: [5, 2, 9], row: /四使徒先知|棱镜4BG/, expand: 81, unit: "adept" },
+    PP: { routes: [5, 6, 9], row: /哨兵追猎开矿|8追猎/, expand: 95, unit: "ray" }
+  };
+  function patrol(g2, s, army) {
+    const d = s.direction, t = g2.time, home = s.spawnSide * 7;
+    const attackers = army.filter((u) => !u.guard && !u.mode && !(u.withdraw > t) && !u.cargo && D[u.kind].atk);
+    if (t % 4 || t < 90 || attackers.length < 2) return;
+    const types = { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["ray", "adept"] }[s.race];
+    const pool = attackers.filter((u) => types.includes(u.kind) && (u.patrol || !u.dest || dist(u, s.home) < 30));
+    pool.sort((a, b) => types.indexOf(a.kind) - types.indexOf(b.kind) || Number(!!b.patrol) - Number(!!a.patrol));
+    const want = Math.min(s.race === "Z" ? 5 : 4, Math.max(pool.length >= 3 ? 2 : 1, Math.floor(attackers.length * 0.28)));
+    const team = pool.slice(0, want);
+    for (const u of pool.slice(want)) if (u.patrol) u.patrol = false;
+    if (!team.length) return;
+    team.forEach((u) => u.patrol = true);
+    const anchor = team[0], foes = g2.view(s), cycle = Math.floor(t / 32) % 3;
+    const lane2 = [[78, 58], [74, 30], [73, 88]][cycle];
+    const sweep = s.race === "T" && g2.me.race === "Z" && anchor.kind === "buggy";
+    const enemy3 = g2.sides[1 - s.id];
+    const phase = Math.floor(t / 8) % 4;
+    const crossings = bridges[g2.terrainId].filter(([y2]) => !g2.rocks.some((b) => b.y === y2)).map(([y2]) => d > 0 ? y2 : 116 - y2).sort((a, b) => a - b);
+    const bridge = crossings.reduce((a, b) => Math.abs(lane2[1] - a) <= Math.abs(lane2[1] - b) ? a : b);
+    const [x, y] = [lane2, [84, bridge], [sweep ? 102 : 94, bridge], [81, bridge]][phase];
+    let point2 = { x: d > 0 ? x : 180 - x, y: d > 0 ? y : 116 - y };
+    const vulnerable = foes.find((v) => v.mining && dist(v, anchor) < 28 && !foes.some((x2) => !x2.mining && D[x2.kind]?.atk && dist(v, x2) < 12));
+    let clearing = false;
+    if (vulnerable) point2 = vulnerable;
+    else if (sweep) {
+      let tumor = foes.find((o) => o.kind === "tumor" && dist(o, anchor) < 18);
+      if (!tumor && !s.counter?.needs && !g2.zones.some((z) => z.owner === s.id && z.type === "scan" && dist(z, anchor) < 19)) {
+        for (const [dx, dy] of [[10, 0], [8, -7], [8, 7], [3, 0], [0, 0]]) {
+          const p = { x: anchor.x + d * dx, y: anchor.y + d * dy };
+          if (p.x < 1 || p.x > 179 || p.y < 1 || p.y > 115 || elevation(p.x, p.y, g2.terrainId) > elevation(anchor.x, anchor.y, g2.terrainId) || !rooted(enemy3, p)) continue;
+          if (!macroCast(s, "scan", p)) tumor = g2.view(s).find((o) => o.kind === "tumor" && dist(o, anchor) < 20);
+          break;
+        }
+      }
+      if (tumor) {
+        point2 = tumor;
+        clearing = true;
+      }
+    }
+    if (!vulnerable && !clearing && t > 220 && Math.floor(t / 32) % 4 === 1 && team.length >= 2) {
+      const targets = g2.known(s).filter((v) => v.kind === "base" && v.site !== (1 - s.spawnSide) * 7);
+      point2 = targets[0] || g2.sites[(1 - s.spawnSide) * 7 + 3];
+    }
+    if (g2.blocked(point2.x, point2.y)) {
+      const p = g2.sites[home + 5];
+      point2 = { x: p.x, y: p.y };
+    }
+    const members = team.filter((u) => !u.dest || dist(u.dest, point2) > 4);
+    if (members.length) {
+      g2.assign(members, vulnerable ? "raid" : "attack", point2);
+      g2.record("patrol", s.id, members.map((u) => u.kind), point2.x, point2.y);
+    }
+    if (clearing) for (const u of team) u.target = point2.id;
+  }
+
+  // src/zerg.ts
+  function watchRoutes(g2, s) {
+    if (s.race !== "Z" || !s.bases.length) return;
+    const d = s.direction, home = s.home, army = s.army;
+    const caps = army.filter((u) => u.kind === "cap" && !u.carry?.length);
+    if (g2.time % 5 === 0) {
+      const posts = [{ x: home.x - 9 * d, y: home.y - 16 * d }, { x: home.x + 17 * d, y: home.y + 11 * d }];
+      for (const i of creepField(s).tiles) {
+        const x = i % 180 + 0.5, y = Math.floor(i / 180) + 0.5;
+        if ((x - 90) * d > -12 || !s.bases.some((b) => dist(b, { x, y }) < 32)) continue;
+        if (!creepField(s).cells[i + d] && posts.every((p) => dist(p, { x, y }) > 15)) posts.push({ x, y });
+      }
+      const threats = g2.view(s).filter((o) => D[o.kind]?.aa || ["turret", "spore", "gun"].includes(o.kind));
+      caps.forEach((u, i) => {
+        const p = posts[i] || s.bases[i % s.bases.length];
+        const unsafe = threats.some((o) => dist(o, p) < 15 || dist(o, u) < 11);
+        const aim = unsafe ? home : { x: clamp(p.x, 3, 177), y: clamp(p.y, 3, 113) };
+        if (dist(u, aim) > 2 && (!u.dest || dist(u.dest, aim) > 2)) g2.assign([u], "move", aim);
+      });
+    }
+    if (!/女王狗|女王一波|虫后一波/.test(s.route.name) || g2.time < 125) return;
+    const queens = army.filter((u) => u.kind === "queen" && !u.guard && !u.expedition);
+    if (queens.length <= s.bases.length) {
+      if (!s.active("queen").length && s.workers >= 22) s.order("queen", 1, false);
+      return;
+    }
+    if (!s.count("lair", true)) {
+      s.order("lair", 1, false);
+      return;
+    }
+    const ship = army.find((u) => u.kind === "transportCap" && u.order !== "drop");
+    if (!ship) {
+      if (!s.active("transportCap").length && !s.total.some((u) => u.kind === "transportCap")) s.order("transportCap", 1, false);
+      return;
+    }
+    const q = queens.find((u) => queens.some((v) => v !== u && dist(v, u) < 12));
+    if (!q) return;
+    if (dist(ship, q) > 5) {
+      g2.assign([ship], "move", q);
+      return;
+    }
+    const escort = army.filter((u) => u.kind === "mite" && !u.guard && dist(ship, u) < 6).slice(0, 6);
+    ship.carry = [q, ...escort];
+    q.expedition = true;
+    for (const v of ship.carry) v.cargo = ship.id;
+    g2.assign([ship], "drop", g2.targetSite(1));
+  }
+
+  // src/defense.ts
+  var power = (u) => Math.max(25, value(u.kind)) * clamp(u.hp / u.max, 0.35, 1);
+  var covers = (d, air) => d?.atk && (air ? d.aa : !d.onlyAir);
+  function defend(g2, s, contacts) {
+    const t = g2.time;
+    const threats = [];
+    for (const o of contacts) {
+      if (o.mining || ["cap", "observer", "overseer"].includes(o.kind)) continue;
+      if (!s.buildings.some((b) => b.kind !== "tumor" && !b.air && dist(b, o) < (b.kind === "base" ? 26 : 17))) continue;
+      let zone2 = threats.find((z) => dist(o, z.target) < 13 && !!o.air === z.air);
+      if (!zone2) {
+        zone2 = { target: o, air: !!o.air, need: 0, covered: 0, team: [] };
+        threats.push(zone2);
+      }
+      zone2.need += ["lift", "prism", "worker"].includes(o.kind) ? 40 : power(o);
+    }
+    const army = s.army.filter((u) => u.order !== "drop" && !u.carry?.length);
+    const reserved = /* @__PURE__ */ new Set();
+    if (threats.length) {
+      const pool = army.map((u) => ({ u, d: weapon(s, u) })).filter(({ d }) => d?.atk);
+      const total = pool.reduce((a, { u }) => a + power(u), 0);
+      const demand = threats.reduce((a, z) => a + z.need, 0);
+      const crisis = demand >= total * 0.75 || s.bases.some((b) => b.hp < b.max * 0.33 && b.damageAt > t - 4);
+      let budget = crisis ? Infinity : Math.max(2, Math.ceil(pool.length * clamp(demand / total * 1.35, 0.2, 0.7)));
+      for (const z of threats) {
+        z.need = z.need * 1.18 + 20;
+        for (const b of s.buildings) {
+          const d = weapon(s, b);
+          if (covers(d, z.air) && dist(b, z.target) <= d.range + b.r) z.covered += 90;
+        }
+        z.candidates = pool.filter(({ u, d }) => covers(d, z.air) && (!g2.ops || u.kind !== "queen" || !u.expedition && dist(u, z.target) < 17) && (!u.mode || dist(u, z.target) <= d.range + 1)).map(({ u, d }) => {
+          const range = dist(u, z.target);
+          const active = u.dest && ["attack", "kite", "push", "raid", "flank"].includes(u.order);
+          const committed = active && !u.guard && range > 24;
+          const returning = u.guard && dist(z.target, u.guard) < 14;
+          const score = range / Math.max(1, d.speed || 0) + (committed ? 12 : 0) - (returning ? 3 : 0);
+          return { u, score };
+        }).sort((a, b) => a.score - b.score);
+      }
+      while (budget > 0) {
+        const z = threats.filter((v) => v.covered < v.need && v.candidates.length).sort((a, b) => a.covered / a.need - b.covered / b.need || b.need - a.need)[0];
+        if (!z) break;
+        const { u } = z.candidates.shift();
+        if (reserved.has(u)) continue;
+        reserved.add(u);
+        budget--;
+        z.covered += power(u);
+        if (!u.guard) u.guard = { order: u.order, dest: u.dest, lane: u.lane };
+        Object.assign(u.guard, { x: z.target.x, y: z.target.y, until: t + 4 });
+        if (!u.mode && (!u.dest || dist(u.dest, z.target) > 4)) z.team.push(u);
+      }
+      for (const z of threats) if (z.team.length) {
+        g2.assign(z.team, "attack", z.target);
+        g2.record("reinforce", s.id, z.team.length, pool.length, z.target.x, z.target.y, crisis);
+      }
+    }
+    for (const u of army) {
+      if (!u.guard || reserved.has(u)) continue;
+      const { order, dest, lane: lane2, until } = u.guard;
+      if (until > t && !threats.length) continue;
+      delete u.guard;
+      if (!u.mode) g2.assign([u], dest ? order : "hold", dest, lane2 >= 0 && s.direction < 0 ? 2 - lane2 : lane2);
+    }
   }
 
   // data/openings.json
@@ -3653,6 +3667,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       const k = s.race === "T" && vs === "Z" ? "buggy" : p ? "ray" : z ? "mite" : "";
       if (k && (!z || !s.count("den", true)) && s.army.filter((u) => u.kind === k).length + s.active(k).length < (z ? 4 : 2)) buy(k);
     }
+    if (g2.ops && s.race === "T" && vs === "Z" && t >= 315 && t % 20 === 0 && !attacking && room2 > 4 && s.m >= 150 && !s.counter?.air && s.total.filter((u) => u.kind === "buggy").length + s.active("buggy").length < 2) buy("buggy");
     if (room2 <= 3 && s.cap < 200 && !s.active("cap").length && s.m >= 100) buy("cap");
     if (s.g > 450 && s.m < 220) s.gasPaused = true;
     if (s.g < 180) s.gasPaused = false;
@@ -10200,7 +10215,7 @@ body:is([data-faction="T"],[data-faction="P"]) .lobby header::after{
       if (t >= this.nextScout) {
         if (this.ops && a.scoutIndex > 0) {
           const site = this.me.spawnSide * 7 + [1, 3, 2, 1][(a.scoutIndex++ - 1) % 4];
-          for (const k of { Z: ["mite"], T: ["buggy", "reaper", "rifle"], P: ["adept", "ray", "blade"] }[a.race])
+          for (const k of { Z: ["mite"], T: ["reaper", "rifle", "buggy"], P: ["adept", "ray", "blade"] }[a.race])
             if (this.scout(a, site, k)) break;
         } else this.scout(a, this.me.spawnSide * 7 + (this.legacy ? (this.wave + Math.floor(t / 60)) % 3 : [0, 1, 0, 2][a.scoutIndex++ % 4]));
         this.nextScout = t + Math.round(95 - clamp(a.mmr / 130, 0, 50));
